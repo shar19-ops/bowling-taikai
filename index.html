@@ -168,6 +168,23 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .pg .rk{display:inline-block;min-width:8mm;height:6.4mm;line-height:6.4mm;border-radius:99px;font-weight:800;font-size:calc(var(--fs) * .95)}
 .pg .rk.g1{background:#ffcc00;color:#5a3b00}.pg .rk.g2{background:#c9d1dc;color:#2b3340}.pg .rk.g3{background:#e8a36a;color:#4a2508}
 .pg .tg{display:inline-block;font-size:7.5pt;font-weight:800;color:#fff;background:var(--c2);border-radius:99px;padding:0 2mm;margin-left:1.5mm;vertical-align:middle}
+.pg.D{--c1:#ff9f1a;--c2:#ff4d3d;--c3:#ffe066;--row:#fff6e0}
+.pg .tlist{display:flex;flex-direction:column;gap:var(--gap);margin-top:5mm;flex:1;min-height:0}
+.pg .tc{display:grid;grid-template-columns:20mm 1fr 150mm 30mm;align-items:center;gap:3mm;height:var(--th);padding:0 4mm;border-radius:5mm;background:var(--row);border:.6mm solid transparent}
+.pg .tc:nth-child(even){background:#fff}
+.pg .tc.g1{background:linear-gradient(90deg,#fff1b8,#fffbe8);border-color:#ffcc00}
+.pg .tc.g2{background:linear-gradient(90deg,#eef1f5,#fbfcfd);border-color:#c9d1dc}
+.pg .tc.g3{background:linear-gradient(90deg,#fbe3cf,#fff8f2);border-color:#e8a36a}
+.pg .tc .trk{justify-self:center;width:calc(var(--th) * .7);height:calc(var(--th) * .7);max-width:16mm;max-height:16mm;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-weight:800;font-size:calc(var(--tf) * 1.3);background:#fff;color:var(--ink);box-shadow:0 .8mm 0 rgba(0,0,0,.12)}
+.pg .tc.g1 .trk{background:#ffcc00;color:#5a3b00}.pg .tc.g2 .trk{background:#c9d1dc}.pg .tc.g3 .trk{background:#e8a36a;color:#4a2508}
+.pg .tc .tn{font-weight:800;font-size:var(--tf);line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.pg .tc .tr{display:grid;grid-template-columns:repeat(3,1fr);gap:2mm}
+.pg .tc .rp{background:rgba(255,255,255,.85);border-radius:3mm;padding:1mm 2.5mm;font-size:calc(var(--tf) * .72);display:flex;justify-content:space-between;gap:2mm;white-space:nowrap;overflow:hidden}
+.pg .tc .rp b{overflow:hidden;text-overflow:ellipsis}
+.pg .tc .rp span{color:var(--c2);font-weight:800}
+.pg .tc .tt{text-align:right;font-weight:800;font-size:calc(var(--tf) * 1.45);color:var(--c2)}
+.pg .tc .tt small{font-size:.5em;color:var(--ink);margin-left:1mm}
 .pg .ft{display:flex;justify-content:space-between;font-size:9pt;color:#8a8399;margin-top:2mm}
 @media print{
   @page{size:A4 portrait;margin:10mm}
@@ -199,7 +216,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
   <header>
     <div class="logo">🎳</div>
     <div>
-      <h1>ボウリング大会 集計表 <span class="app-version">v2026.12.01.2</span></h1>
+      <h1>ボウリング大会 集計表 <span class="app-version">v2026.12.01.3</span></h1>
       <div class="ev" id="evTitle">大会が選ばれていません</div>
     </div>
     <div class="sync" id="sync">この端末のみ</div>
@@ -421,6 +438,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
       <button class="btn acc" data-poster="all">📋 総合成績</button>
       <button class="btn acc" data-poster="F" style="background:#ff5fa2">📋 女性部門</button>
       <button class="btn acc" data-poster="M" style="background:#2f7bff">📋 男性部門</button>
+      <button class="btn acc" data-poster="D" style="background:#ff4d3d">📋 団体戦</button>
     </div>
     <p class="note" style="margin-top:8px">押すと見本が出ます。見本の「印刷」で、用紙を <b>A3・縦</b>、<b>背景のグラフィック</b>をオンにして印刷してください（PDFに保存もできます）。<br>
       部門別にはブービー賞・ブービーメーカー賞の人は載せません。全ゲームの入力が済んだ人だけ載せます。</p>
@@ -894,8 +912,41 @@ function renderShow(){
 
 /* --- 掲示用ポスター（A3） --- */
 let POSTER='';
+function posterHead(title, sub, p, pages, allDone){
+  return `<div class="hd"><div class="pin">🎳</div>
+      <div class="ev">${esc(S.meta.name||'ボウリング大会')}</div>
+      <h1>${title}</h1>
+      <div class="sub">${esc(sub)}</div>
+      ${pages>1?`<div class="pgno">${p+1} / ${pages}</div>`:''}
+      ${allDone?'':'<div class="prov">暫定</div>'}
+    </div>`;
+}
+function posterStamp(){ const n=new Date(); return `${n.getFullYear()}/${n.getMonth()+1}/${n.getDate()} ${n.getHours()}:${String(n.getMinutes()).padStart(2,'0')}`; }
+// 団体戦：チームごとのカード（順位・チーム名・代表選手と点数・合計）
+function buildTeamPoster(R){
+  const teams=R.teams.filter(t=>t.reps.length);
+  const PER=25, pages=Math.max(1,Math.ceil(teams.length/PER)), per=Math.max(1,Math.ceil(teams.length/pages));
+  const gap=Math.min(3, 60/per), th=Math.min(30, (335-gap*(per-1))/per), tf=Math.max(3.2, Math.min(6.5, th*0.3));
+  const allDone=teams.every(t=>t.done);
+  const sub=[S.meta.date?S.meta.date.replace(/-/g,'/'):'', S.meta.place, `${teams.length}チーム`, `代表選手${+S.meta.teamN||3}人の合計`].filter(Boolean).join('　');
+  const card=t=>`<div class="tc ${t.rank<=3?'g'+t.rank:''}">
+      <div class="trk">${t.rank}</div>
+      <div class="tn">${esc(t.name)}</div>
+      <div class="tr">${t.reps.map(r=>`<div class="rp"><b>${esc(r.name)}</b><span>${r.done?R.pt(r):'—'}</span></div>`).join('')}</div>
+      <div class="tt">${t.score}<small>点</small></div></div>`;
+  let html='';
+  for(let p=0;p<pages;p++){
+    html+=`<div class="pg D" style="--th:${th.toFixed(2)}mm;--tf:${tf.toFixed(2)}mm;--gap:${gap.toFixed(2)}mm">
+      ${posterHead('団体戦 成績', sub, p, pages, allDone)}
+      <div class="tlist">${teams.slice(p*per,(p+1)*per).map(card).join('')}</div>
+      <div class="ft"><span>代表選手の${+S.meta.teamHc?'ハンデ込み':'ハンデなし'}の点数の合計・同点は同順位</span><span>${posterStamp()} 現在</span></div>
+    </div>`;
+  }
+  return {html, pages, n:teams.length, title:'団体戦 成績', unit:'チーム'};
+}
 function buildPoster(kind){
   const R=compute(), g=G();
+  if(kind==='D') return buildTeamPoster(R);
   let list, title;
   if(kind==='all'){ list=R.done.map(r=>({r, rank:r.rank})); title='総合成績'; }
   else {
@@ -940,9 +991,9 @@ function fitPoster(){ if($('#posterView').classList.contains('on')) $('#posterPa
 function openPoster(kind){
   POSTER=kind;
   const P=buildPoster(kind);
-  if(!P.n){ ask('全ゲームの入力が済んだ人がまだいません。',{alert:true}); return; }
+  if(!P.n){ ask(kind==='D'? '代表選手のいるチームがありません。「③ 団体戦」を確認してください。' : '全ゲームの入力が済んだ人がまだいません。',{alert:true}); return; }
   $('#posterPages').innerHTML=P.html;
-  $('#posterTitle').textContent=`掲示用　${P.title}（A3 ${P.pages}枚・${P.n}人）`;
+  $('#posterTitle').textContent=`掲示用　${P.title}（A3 ${P.pages}枚・${P.n}${P.unit||'人'}）`;
   $('#posterView').classList.add('on'); fitPoster(); $('#posterView').scrollTop=0;
 }
 $$('[data-poster]').forEach(b=>b.onclick=()=>openPoster(b.dataset.poster));
