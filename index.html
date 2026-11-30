@@ -1,0 +1,1135 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ボウリング大会 集計表</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f3f6fb; --panel:#ffffff; --ink:#1d2433; --sub:#5b6577; --line:#d5dbe6;
+  --pri:#1f3f8f; --pri2:#2f5bd3; --acc:#ff7a1a; --ok:#1a9a55; --ng:#d23b3b;
+  --gold:#e8b400; --silver:#9aa4b2; --bronze:#c27a3a;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Meiryo",sans-serif;font-size:16px}
+button,input,select,textarea{font:inherit;color:inherit}
+.topbar{position:sticky;top:0;z-index:20;background:var(--pri);color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+header{display:flex;align-items:center;gap:12px;padding:10px 16px}
+header .logo{font-size:28px}
+header h1{font-size:19px;margin:0;font-weight:800;line-height:1.2}
+header .ev{font-size:13px;opacity:.85}
+.app-version{font-size:12px;font-weight:normal;color:#b9c6e6;margin-left:8px}
+header .sync{margin-left:auto;font-size:12px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.15);white-space:nowrap}
+header .sync.ok{background:#1a9a55}
+header .sync.ng{background:#d23b3b}
+nav{display:flex;gap:6px;padding:0 12px 10px;overflow-x:auto}
+nav button{flex:0 0 auto;border:0;border-radius:10px;padding:8px 14px;background:rgba(255,255,255,.14);color:#fff;font-weight:700;cursor:pointer}
+nav button.on{background:#fff;color:var(--pri)}
+main{max-width:1200px;margin:0 auto;padding:16px}
+section.tab{display:none}
+section.tab.on{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.card h2{margin:0 0 12px;font-size:17px;color:var(--pri)}
+.card h3{margin:14px 0 8px;font-size:15px;color:var(--pri)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--sub)}
+label.c{display:inline-flex;gap:6px;align-items:center;font-size:14px}
+input[type=text],input[type=number],input[type=date],input[type=search],select,textarea{border:1.5px solid #b9c3d4;border-radius:8px;padding:8px 10px;background:#fff}
+input:focus,select:focus,textarea:focus{outline:3px solid #b8cbff;border-color:var(--pri2)}
+.btn{border:0;border-radius:10px;padding:9px 16px;background:var(--pri2);color:#fff;font-weight:700;cursor:pointer;display:inline-block}
+.btn.sub{background:#e7ecf6;color:var(--pri)}
+.btn.warn{background:#fdecec;color:var(--ng)}
+.btn.acc{background:var(--acc)}
+.btn.sm{padding:5px 10px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:default}
+.note{font-size:13px;color:var(--sub);line-height:1.6}
+.hint{background:#fff8e6;border:1px solid #f3d98b;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.7;margin-bottom:12px}
+.warnbox{background:#fff0f0;border:1px solid #f1b5b5;border-radius:10px;padding:8px 12px;font-size:13px;color:#a12a2a;margin:8px 0}
+table{border-collapse:collapse;width:100%}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:middle}
+th{background:#eef2fa;font-size:13px;color:var(--sub);white-space:nowrap;position:sticky;top:0}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.tbl-wrap{overflow:auto}
+.ptable td{padding:3px 4px}
+.ptable input[type=text]{width:100%;min-width:90px;padding:5px 7px}
+.ptable input.s{width:64px;min-width:0;padding:5px 6px}
+.ptable input.m{width:110px;min-width:0;padding:5px 6px}
+.ptable select{min-width:0;padding:5px 6px}
+.absent{opacity:.45}
+/* 賞の設定 */
+.prz td{padding:4px}
+.prz input[type=text]{width:100%}
+.prz input[type=number]{width:90px}
+/* 団体 */
+.teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px}
+.team{border:1.5px solid var(--line);border-radius:12px;padding:12px;background:#fbfcff}
+.team .hd{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.team .hd input{flex:1;font-weight:800}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.chip{display:inline-flex;align-items:center;gap:4px;border:1.5px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13px;background:#fff;cursor:pointer}
+.chip.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.chip.dis{opacity:.4;cursor:default}
+.chip input{display:none}
+.reps{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:2px 8px;max-height:260px;overflow:auto;border-top:1px dashed var(--line);padding-top:6px}
+.reps label{font-size:13px;display:flex;gap:4px;align-items:center;padding:2px 0}
+.cnt{font-size:13px;font-weight:700}
+.cnt.bad{color:var(--ng)}
+/* スコア入力 */
+.lanegrp{margin-bottom:16px}
+.lanegrp h3{margin:0 0 8px;font-size:15px;color:var(--pri)}
+.scards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.scard{background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px}
+.scard.done{border-color:#9fd8b8;background:#f6fffa}
+.scard .nm{font-weight:800;font-size:17px}
+.scard .meta{font-size:12px;color:var(--sub);margin-bottom:8px}
+.scard .gs{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+.scard .g{display:flex;flex-direction:column;font-size:12px;color:var(--sub);gap:2px}
+.scard .g input{width:78px;font-size:22px;font-weight:800;text-align:center;padding:6px 4px}
+.scard .g input.bad{border-color:var(--ng);background:#fff0f0}
+.scard .g input.saving{border-color:var(--acc)}
+.scard .tot{margin-left:auto;text-align:right;font-size:12px;color:var(--sub)}
+.scard .tot b{display:block;font-size:22px;color:var(--ink)}
+.repmark{display:inline-block;font-size:11px;background:#e3ecff;color:var(--pri);border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:middle}
+/* 成績 */
+.rk{font-weight:800;text-align:center;width:48px}
+.r1{background:#fff7d6}.r2{background:#f1f3f6}.r3{background:#fbefe4}
+.medal{display:inline-block;width:28px;height:28px;line-height:28px;border-radius:50%;color:#fff;font-weight:800;text-align:center}
+.m1{background:var(--gold)}.m2{background:var(--silver)}.m3{background:var(--bronze)}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;background:#ffe7d6;color:#b44d00;font-weight:700;margin-left:6px;white-space:nowrap}
+.inc{color:var(--sub);font-size:12px}
+.prizes{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.prize{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff}
+.prize .k{font-size:13px;color:var(--sub);font-weight:700}
+.prize .v{font-size:19px;font-weight:800;margin-top:2px}
+.prize .s{font-size:12px;color:var(--sub)}
+.prov{display:inline-block;background:#ffe9e9;color:var(--ng);font-weight:700;font-size:12px;padding:2px 10px;border-radius:999px;margin-left:8px}
+.small{font-size:12px;color:var(--sub)}
+/* 発表 */
+#tab-show{background:linear-gradient(160deg,#16306f,#2a56c6);border-radius:18px;padding:18px;color:#fff;min-height:70vh}
+#tab-show h2{color:#fff;text-align:center;font-size:26px;margin:4px 0 18px}
+.showgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.sc{background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.25);border-radius:16px;padding:16px;text-align:center;cursor:pointer;transition:transform .15s}
+.sc:hover{transform:translateY(-2px)}
+.sc .k{font-size:18px;font-weight:800;opacity:.9}
+.sc .v{font-size:30px;font-weight:800;margin-top:8px;min-height:42px}
+.sc .s{font-size:15px;opacity:.85;min-height:20px}
+.sc.hide .v,.sc.hide .s{filter:blur(14px);opacity:.5}
+.sc.gold{background:rgba(232,180,0,.3);border-color:#ffd84d}
+.sc.team{background:rgba(255,122,26,.22);border-color:#ffb27a}
+.showsub{font-size:16px;font-weight:800;margin:20px 0 10px;opacity:.9}
+/* ダイアログ */
+#dlg{position:fixed;inset:0;background:rgba(10,20,40,.45);display:none;align-items:center;justify-content:center;z-index:100}
+#dlg.on{display:flex}
+#dlg .box{background:#fff;border-radius:14px;padding:18px;max-width:520px;width:92%;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+#dlg .msg{white-space:pre-wrap;line-height:1.6;margin-bottom:14px;max-height:60vh;overflow:auto}
+#dlg .bs{display:flex;gap:8px;justify-content:flex-end}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1d2433;color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:120}
+#toast.on{opacity:.95}
+.printonly{display:none}
+@media print{
+  @page{size:A4 portrait;margin:10mm}
+  html,body{background:#fff!important;font-size:10pt}
+  .topbar,.noprint,#dlg,#toast{display:none!important}
+  main{padding:0;max-width:none}
+  section.tab{display:none!important}
+  section#tab-result{display:block!important}
+  .card{border:0;padding:0;margin-bottom:6mm}
+  #prizeCard,#teamCard{break-inside:avoid}
+  th,td{padding:2px 5px}
+  th{position:static}
+  .tbl-wrap{overflow:visible}
+  .printonly{display:block}
+  .r1,.r2,.r3,.medal,.tag,th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <header>
+    <div class="logo">🎳</div>
+    <div>
+      <h1>ボウリング大会 集計表 <span class="app-version">v2026.11.30</span></h1>
+      <div class="ev" id="evTitle">大会が選ばれていません</div>
+    </div>
+    <div class="sync" id="sync">この端末のみ</div>
+  </header>
+  <nav id="nav">
+    <button data-t="setup">① 大会設定</button>
+    <button data-t="players">② 参加者</button>
+    <button data-t="teams">③ 団体戦</button>
+    <button data-t="score">④ スコア入力</button>
+    <button data-t="result">⑤ 成績</button>
+    <button data-t="show">⑥ 結果発表</button>
+  </nav>
+</div>
+
+<main>
+<!-- ① 大会設定 -->
+<section class="tab" id="tab-setup">
+  <div class="card">
+    <h2>大会を選ぶ・作る</h2>
+    <div class="row">
+      <label class="f">大会<select id="evSel" style="min-width:280px"></select></label>
+      <button class="btn" id="evOpen">開く</button>
+      <button class="btn sub" id="evNew">＋ 新しい大会</button>
+    </div>
+  </div>
+
+  <div class="ifev">
+  <div class="card">
+    <h2>大会のルール</h2>
+    <div class="row">
+      <label class="f">大会名<input type="text" id="mName" style="min-width:280px" placeholder="例）第10回 社内ボウリング大会"></label>
+      <label class="f">開催日<input type="date" id="mDate"></label>
+      <label class="f">会場<input type="text" id="mPlace" placeholder="例）○○ボウル"></label>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <label class="f">ゲーム数<select id="mGames"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
+      <label class="f">女性ハンデ（1ゲームあたり）<input type="number" id="mHcF" min="0" max="100" style="width:130px" placeholder="例）20"></label>
+      <label class="f">同点のとき<select id="mTie"><option value="old">年齢が上の人を上位</option><option value="young">年齢が下の人を上位</option></select></label>
+    </div>
+    <p class="note" style="margin-top:12px">
+      ・ハンデは<b>1ゲームごとに加算</b>します（例：ハンデ20・2ゲーム → 合計に＋40）。参加者のハンデ欄が空欄で女性なら「女性ハンデ」を使います。<br>
+      ・同点のときは<b>年齢</b>で順位を決めます（生年月日があれば生年月日で比べます）。年齢が分からない人は同点の中で下位になります。<br>
+      ・表彰は、全ゲームの入力が済んだ人の中で決めます。
+    </p>
+  </div>
+
+  <div class="card">
+    <h2>個人の賞（優勝・準優勝・3位のほか）</h2>
+    <div class="hint">賞の名前と順位を自由に決められます。「下から」はブービー賞などに使います（下から1位＝最下位）。<br>
+      飛び賞を一定の間隔で作るときは、下の「まとめて作る」が便利です。同じ人に2つの賞は付きません（上の行が優先）。</div>
+    <div class="tbl-wrap"><table class="prz">
+      <thead><tr><th>賞の名前</th><th>数え方</th><th>順位</th><th></th></tr></thead>
+      <tbody id="przBody"></tbody>
+    </table></div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn sub" id="przAdd">＋ 賞を追加</button>
+    </div>
+    <h3>飛び賞をまとめて作る</h3>
+    <div class="row">
+      <label class="f">賞の名前<input type="text" id="tbName" value="飛び賞" style="width:140px"></label>
+      <label class="f">何位から<input type="number" id="tbFrom" value="10" min="4" style="width:90px"></label>
+      <label class="f">何位ごと<input type="number" id="tbStep" value="10" min="1" style="width:90px"></label>
+      <label class="f">何位まで<input type="number" id="tbTo" value="200" min="4" style="width:90px"></label>
+      <button class="btn" id="tbGo">追加する</button>
+    </div>
+  </div>
+
+  <div class="card noprint" id="shareCard">
+    <h2>データの共有（幹事の端末どうし）</h2>
+    <label class="c" style="margin-bottom:8px"><input type="checkbox" id="showShare"> 設定を表示</label>
+    <div id="shareBody" style="display:none">
+      <div class="hint">幹事全員が同じ「共有先URL」を使うと、どの端末で入力しても同じ集計表になります。<br>
+      設定済みの端末で「幹事用リンクをコピー」→ 他の幹事に送り、そのリンクを開いてもらうのが簡単です。<br>
+      ※リンクには共有先が入っています。幹事以外へは転送しないでください。</div>
+      <div class="row">
+        <label class="f">共有先URL（Firebase）<input type="text" id="dbUrl" style="min-width:380px" placeholder="https://xxxx.firebaseio.com/"></label>
+        <button class="btn" id="dbSave">接続する</button>
+        <button class="btn sub" id="dbOff">この端末だけで使う</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn acc" id="copyLink">幹事用リンクをコピー</button>
+        <button class="btn sub" id="copyView">見るだけリンクをコピー</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card noprint">
+    <h2>バックアップ</h2>
+    <div class="row">
+      <button class="btn sub" id="bkSave">この大会をファイルに保存</button>
+      <label class="btn sub">ファイルから読み込む<input type="file" id="bkLoad" accept=".json" style="display:none"></label>
+      <button class="btn warn" id="evDel">この大会を削除</button>
+    </div>
+  </div>
+  </div>
+</section>
+
+<!-- ② 参加者 -->
+<section class="tab" id="tab-players">
+  <div class="card">
+    <h2>出欠表の取り込み</h2>
+    <div class="hint">
+      各部署の<b>出欠表（Excel）</b>をまとめて選んでください（複数ファイル可）。<br>
+      ・部署ごとにシートが分かれていればシート名（例「01 総務部」）を部署名にします。「部署」「所属」の列があればそちらを使います。<br>
+      ・見出し行に <b>氏名</b> があれば、ほかの列（出欠席予定・性別・年齢・生年月日・ハンデ・代表）は位置を問わず読み取ります。<br>
+      ・出欠の欄が「○」「出席」「参加」の人だけ参加者にします。取り込み直すと、同じ部署・氏名の人は上書きされ、×に変わった人は欠席になります（入力済みのスコアは消えません）。
+    </div>
+    <div class="row">
+      <label class="f">取り込み方<select id="impMode">
+        <option value="att">出欠表として取り込む（参加者を追加・更新）</option>
+        <option value="upd">年齢・ハンデなどの更新だけ（新しい人は追加しない）</option>
+      </select></label>
+      <label class="btn">Excelファイルを選ぶ<input type="file" id="impFile" accept=".xlsx,.xlsm,.xls,.csv" multiple style="display:none"></label>
+    </div>
+    <details style="margin-top:12px">
+      <summary class="note" style="cursor:pointer">Excelの表をコピーして貼り付ける場合</summary>
+      <p class="note">見出し行（氏名・部署・性別・年齢 など）ごとコピーして貼り付けてください。</p>
+      <textarea id="paste" rows="5" style="width:100%" placeholder="部署	氏名	性別	年齢	出欠席予定&#10;総務部	山田 太郎	男	45	○"></textarea>
+      <button class="btn" id="pasteGo" style="margin-top:6px">貼り付けた表を取り込む</button>
+    </details>
+  </div>
+
+  <div class="card">
+    <h2>レーンの割り当て</h2>
+    <div class="row">
+      <label class="f">開始レーン<input type="number" id="lnStart" value="1" min="1" style="width:90px"></label>
+      <label class="f">1レーンの人数<input type="number" id="lnPer" value="5" min="1" max="10" style="width:90px"></label>
+      <label class="f">並べ方<select id="lnOrder">
+        <option value="mix">部署を混ぜる</option>
+        <option value="dept">部署ごとにまとめる</option>
+        <option value="random">ランダム</option>
+      </select></label>
+      <button class="btn" id="lnGo">参加者全員に割り当てる</button>
+    </div>
+    <p class="note">個別に変えたいときは下の一覧のレーン欄を直接書き換えてください。</p>
+  </div>
+
+  <div class="card">
+    <h2>参加者一覧 <span class="note" id="pCount"></span></h2>
+    <div class="row" style="margin-bottom:10px">
+      <label class="f">部署<select id="pDept"></select></label>
+      <label class="f">名前で探す<input type="search" id="pFind" style="width:180px"></label>
+      <label class="c"><input type="checkbox" id="pShowAbs" checked> 欠席の人も表示</label>
+      <button class="btn sub" id="pAdd">＋ 1人追加（飛び入り）</button>
+    </div>
+    <div class="tbl-wrap" style="max-height:70vh">
+      <table class="ptable">
+        <thead><tr><th>No</th><th>部署</th><th>氏名</th><th>性別</th><th>年齢</th><th>生年月日</th><th>ハンデ/G</th><th>レーン</th><th>代表</th><th>欠席</th><th></th></tr></thead>
+        <tbody id="pBody"></tbody>
+      </table>
+    </div>
+    <datalist id="deptList"></datalist>
+  </div>
+</section>
+
+<!-- ③ 団体戦 -->
+<section class="tab" id="tab-teams">
+  <div class="card">
+    <h2>団体戦の決め方</h2>
+    <div class="row">
+      <label class="f">チームの点数<select id="tMode">
+        <option value="rep">代表者の合計点（代表者を指定）</option>
+        <option value="top">チーム内の上位の人の合計点（自動）</option>
+      </select></label>
+      <label class="f" id="tNLabel">代表者の人数<input type="number" id="tN" min="1" max="50" style="width:100px"></label>
+      <label class="f">ハンデ<select id="tHc"><option value="1">ハンデ込みの点数で</option><option value="0">ハンデなし（スクラッチ）で</option></select></label>
+    </div>
+    <p class="note" style="margin-top:8px">チームは部署の組み合わせで作ります。下の各チームで部署を選び、代表者にチェックを付けてください（代表者は「② 参加者」の「代表」欄でも変えられます）。1位〜3位を表彰します。</p>
+    <div id="tWarn"></div>
+  </div>
+  <div class="row" style="margin-bottom:12px">
+    <button class="btn" id="tAdd">＋ チームを追加</button>
+  </div>
+  <div class="teams" id="teamArea"></div>
+</section>
+
+<!-- ④ スコア入力 -->
+<section class="tab" id="tab-score">
+  <div class="card">
+    <h2>スコア入力 <span class="note" id="sProg"></span></h2>
+    <div class="row" style="margin-bottom:12px">
+      <label class="f">担当レーン（から）<input type="number" id="sFrom" min="1" style="width:90px"></label>
+      <label class="f">（まで）<input type="number" id="sTo" min="1" style="width:90px"></label>
+      <label class="f">部署<select id="sDept"></select></label>
+      <label class="f">名前で探す<input type="search" id="sFind" style="width:160px"></label>
+      <label class="c"><input type="checkbox" id="sTodo"> 未入力の人だけ</label>
+    </div>
+    <div class="note" style="margin-bottom:8px">各ゲームの点数（0〜300）を入力します。Enter で次の欄へ。入力欄から離れると自動で保存されます。</div>
+    <div id="scoreArea"></div>
+  </div>
+</section>
+
+<!-- ⑤ 成績 -->
+<section class="tab" id="tab-result">
+  <div class="printonly">
+    <h2 style="margin:0 0 2mm;font-size:15pt" id="prTitle"></h2>
+    <div style="font-size:9pt;margin-bottom:4mm" id="prSub"></div>
+  </div>
+  <div class="row noprint" style="margin-bottom:12px">
+    <button class="btn" id="printBtn">🖨 印刷（A4）</button>
+    <span class="note" id="progress"></span>
+  </div>
+  <div class="card" id="prizeCard">
+    <h2>表彰 <span id="provTag"></span></h2>
+    <div class="prizes" id="prizeList"></div>
+  </div>
+  <div class="card" id="teamCard">
+    <h2>団体戦</h2>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th class="rk">順位</th><th>チーム</th><th>代表者（点数）</th><th class="num">合計</th></tr></thead>
+      <tbody id="teamBody"></tbody>
+    </table></div>
+  </div>
+  <div class="card">
+    <h2>個人戦</h2>
+    <div class="tbl-wrap"><table>
+      <thead id="indHead"></thead>
+      <tbody id="indBody"></tbody>
+    </table></div>
+  </div>
+</section>
+
+<!-- ⑥ 結果発表 -->
+<section class="tab" id="tab-show">
+  <h2 id="showTitle">結果発表</h2>
+  <div class="row noprint" style="justify-content:center;margin-bottom:14px">
+    <button class="btn sub" id="showHideAll">ぜんぶ隠す</button>
+    <button class="btn sub" id="showOpenAll">ぜんぶ見せる</button>
+    <button class="btn sub" id="showFull">全画面</button>
+  </div>
+  <p style="text-align:center;opacity:.8;margin-top:-4px">カードをタップすると名前が出ます</p>
+  <div id="showArea"></div>
+</section>
+</main>
+
+<div id="dlg"><div class="box"><div class="msg" id="dlgMsg"></div><input type="text" id="dlgIn" style="width:100%;margin-bottom:12px;display:none"><div class="bs"><button class="btn sub" id="dlgNo">やめる</button><button class="btn" id="dlgYes">OK</button></div></div></div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* ================= 共通 ================= */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const half = s => String(s ?? '').replace(/[０-９Ａ-Ｚａ-ｚ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+const normLabel = s => half(s).replace(/[\s　]/g, '');
+function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('on'),2000); }
+function ask(msg, opt={}){
+  return new Promise(res=>{
+    $('#dlgMsg').textContent=msg;
+    const inp=$('#dlgIn'); inp.style.display=opt.input!==undefined?'block':'none'; inp.value=opt.input||'';
+    $('#dlgNo').style.display=opt.alert?'none':'';
+    $('#dlgYes').textContent=opt.ok||'OK';
+    $('#dlg').classList.add('on'); if(opt.input!==undefined) setTimeout(()=>inp.focus(),30);
+    const done=v=>{ $('#dlg').classList.remove('on'); $('#dlgYes').onclick=$('#dlgNo').onclick=null; res(v); };
+    $('#dlgYes').onclick=()=>done(opt.input!==undefined?inp.value:true);
+    $('#dlgNo').onclick=()=>done(opt.input!==undefined?null:false);
+  });
+}
+const qs = new URLSearchParams(location.search);
+const VIEW_ONLY = qs.get('view')==='1';
+
+/* ================= 保存先 ================= */
+const LS_DB='bowling_db', LS_EV='bowling_ev', LS_LOCAL='bowling_local';
+if(qs.get('db')) localStorage.setItem(LS_DB, qs.get('db'));
+if(qs.get('ev')) localStorage.setItem(LS_EV, qs.get('ev'));
+let DB = (localStorage.getItem(LS_DB)||'').trim().replace(/\/+$/,'');
+let EV = localStorage.getItem(LS_EV)||'';
+let PENDING = 0;
+
+function localAll(){ try{ return JSON.parse(localStorage.getItem(LS_LOCAL))||{index:{},events:{}}; }catch(e){ return {index:{},events:{}}; } }
+function localSave(a){ localStorage.setItem(LS_LOCAL, JSON.stringify(a)); }
+function setIn(obj, path, val){
+  const ks=path.split('/').filter(Boolean); if(!ks.length) return;
+  let o=obj;
+  for(let i=0;i<ks.length-1;i++){ if(typeof o[ks[i]]!=='object'||o[ks[i]]===null) o[ks[i]]={}; o=o[ks[i]]; }
+  if(val===null||val===undefined) delete o[ks.at(-1)]; else o[ks.at(-1)]=val;
+}
+async function fb(method, path, body){
+  const r = await fetch(`${DB}/bowling/${path}.json`, {method, headers:{'Content-Type':'application/json'}, body: body===undefined?undefined:JSON.stringify(body)});
+  if(!r.ok) throw new Error('HTTP '+r.status);
+  return r.json();
+}
+async function remote(fn){
+  setSync('saving'); PENDING++;
+  try{ const r=await fn(); PENDING--; setSync(PENDING?'saving':'ok'); return r; }
+  catch(e){ PENDING--; setSync('ng'); toast('保存できませんでした。通信を確認してください'); throw e; }
+}
+// val=null で削除
+async function put(path, val){
+  if(DB) return remote(()=> val===null? fb('DELETE',path) : fb('PUT',path,val));
+  const a=localAll(); setIn(a,path,val); localSave(a);
+}
+// まとめて書く（キーは "players/p1/lane" のようなパス）
+async function patch(path, obj){
+  if(!Object.keys(obj).length) return;
+  if(DB) return remote(()=> fb('PATCH',path,obj));
+  const a=localAll(); Object.entries(obj).forEach(([k,v])=>setIn(a,path+'/'+k,v)); localSave(a);
+}
+async function getPath(path){
+  if(DB) return fb('GET',path);
+  const a=localAll(); return path.split('/').reduce((o,k)=>o?.[k], a) ?? null;
+}
+function setSync(s){
+  const el=$('#sync');
+  if(!DB){ el.className='sync'; el.textContent='この端末のみ'; return; }
+  el.className='sync '+(s==='ng'?'ng':s==='ok'?'ok':'');
+  el.textContent = s==='ng'?'⚠ 通信エラー': s==='saving'?'保存中…': s==='re'?'再接続中…':'● 共有中';
+}
+
+/* ================= 状態 ================= */
+let S = null; // {meta, players, teams, scores}
+const DEFAULT_PRIZES = [
+  {name:'飛び賞',side:'top',pos:10},{name:'飛び賞',side:'top',pos:20},{name:'飛び賞',side:'top',pos:30},
+  {name:'ブービー賞',side:'bottom',pos:2},{name:'ブービーメーカー賞',side:'bottom',pos:1}];
+const blankEvent = () => ({meta:{name:'',date:new Date().toISOString().slice(0,10),place:'',games:2,hcF:'',tie:'old',
+  teamMode:'rep',teamN:5,teamHc:1,prizes:DEFAULT_PRIZES.map(p=>({...p}))}, players:{}, teams:{}, scores:{}});
+const arr = v => Array.isArray(v)? v.filter(Boolean) : v&&typeof v==='object'? Object.keys(v).sort((a,b)=>a-b).map(k=>v[k]).filter(Boolean) : [];
+function norm(e){
+  const b=blankEvent(); e=e||{};
+  const meta={...b.meta,...(e.meta||{})}; meta.prizes=arr(meta.prizes);
+  const teams=e.teams||{}; Object.values(teams).forEach(t=>t.depts=arr(t.depts));
+  return {meta, players:e.players||{}, teams, scores:e.scores||{}};
+}
+const G = () => Math.max(1, Math.min(4, +S.meta.games||2));
+const plist = () => Object.entries(S.players).map(([id,p])=>({id,...p})).sort((a,b)=>(+a.no||0)-(+b.no||0));
+const tlist = () => Object.entries(S.teams).map(([id,t])=>({id,...t})).sort((a,b)=>(+a.order||0)-(+b.order||0));
+function depts(){ const m=new Map(); plist().forEach(p=>{ const d=p.dept||'（部署なし）'; if(!m.has(d)) m.set(d,+p.no||0); }); return [...m.keys()]; }
+function effHc(p){
+  if(p.hc!=='' && p.hc!=null && !isNaN(+p.hc)) return +p.hc;
+  if(p.sex==='女' && S.meta.hcF!=='' && S.meta.hcF!=null && !isNaN(+S.meta.hcF)) return +S.meta.hcF;
+  return 0;
+}
+function scoreOf(pid,g){ const v=S.scores?.[pid]?.['g'+g]; return (v===''||v==null||isNaN(+v))? null : +v; }
+
+/* 年齢・生年月日 */
+function parseBirth(v){
+  if(v==null||v==='') return '';
+  if(v instanceof Date && !isNaN(v)) return v.toISOString().slice(0,10);
+  if(typeof v==='number' && v>3000 && v<80000){ const d=new Date(Math.round((v-25569)*86400000)); return d.toISOString().slice(0,10); }
+  const s=half(v).trim();
+  let m=s.match(/^(\d{4})\s*[\/\-.年]\s*(\d{1,2})\s*[\/\-.月]\s*(\d{1,2})/);
+  if(m) return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+  m=s.match(/^(昭和|平成|令和|[SHRshr])\s*(\d{1,2}|元)\s*[\/\-.年]\s*(\d{1,2})\s*[\/\-.月]\s*(\d{1,2})/);
+  if(m){ const base={昭和:1925,S:1925,s:1925,平成:1988,H:1988,h:1988,令和:2018,R:2018,r:2018}[m[1]]; const y=base+(m[2]==='元'?1:+m[2]);
+    return `${y}-${m[3].padStart(2,'0')}-${m[4].padStart(2,'0')}`; }
+  return '';
+}
+function ageAt(birth, on){
+  const b=birth.split('-').map(Number), d=(on||new Date().toISOString().slice(0,10)).split('-').map(Number);
+  let a=d[0]-b[0]; if(d[1]<b[1]||(d[1]===b[1]&&d[2]<b[2])) a--; return a;
+}
+function ageInfo(p){
+  const b=parseBirth(p.birth);
+  if(b) return {birth:b, age:ageAt(b,S.meta.date)};
+  const a=(p.age===''||p.age==null)? NaN : +half(p.age).replace(/[^\d.]/g,'');
+  return {birth:'', age:isNaN(a)?null:a};
+}
+// 負なら a が上位
+function tieCmp(a,b){
+  if(a.age==null||b.age==null) return (a.age==null)-(b.age==null);
+  let c = (a.birth&&b.birth)? (a.birth<b.birth?-1:a.birth>b.birth?1:0) : (b.age-a.age); // 年上が負
+  return S.meta.tie==='young'? -c : c;
+}
+
+/* ================= 集計 ================= */
+function compute(){
+  const g=G();
+  const rows = plist().filter(p=>!p.absent).map(p=>{
+    const gs=[]; let scr=0, n=0;
+    for(let i=1;i<=g;i++){ const s=scoreOf(p.id,i); gs.push(s); if(s!=null){ scr+=s; n++; } }
+    const hc=effHc(p);
+    return {...p, ...ageInfo(p), gs, scratch:scr, entered:n, hc, total:scr+hc*n, done:n===g};
+  });
+  const cmp=(a,b)=> (b.done-a.done) || (b.total-a.total) || tieCmp(a,b) || String(a.name).localeCompare(b.name,'ja');
+  rows.sort(cmp);
+  rows.forEach((r,i)=>{ const p=rows[i-1]; r.rank = (p && p.done===r.done && p.total===r.total && tieCmp(p,r)===0)? p.rank : i+1; });
+  const done = rows.filter(r=>r.done), N=done.length;
+  const allDone = rows.length>0 && N===rows.length;
+
+  // 個人の賞
+  const taken=new Set(), prizes=[];
+  [['優勝',0],['準優勝',1],['3位',2]].forEach(([k,i])=>{ if(done[i]){ prizes.push({kind:k,who:done[i],idx:i,main:true,gold:i===0}); taken.add(i);} });
+  S.meta.prizes.forEach(pz=>{
+    const pos=+pz.pos; if(!pos||pos<1) return;
+    const idx = pz.side==='bottom'? N-pos : pos-1;
+    if(idx<0||idx>=N||taken.has(idx)) return;
+    taken.add(idx);
+    const label = pz.side==='bottom' ? (pz.name||'賞') : `${pz.name||'賞'}（${pos}位）`;
+    prizes.push({kind:label, who:done[idx], idx});
+  });
+  prizes.sort((a,b)=>a.idx-b.idx);
+
+  // 団体
+  const hcOn = +S.meta.teamHc!==0, nRep=Math.max(1,+S.meta.teamN||1);
+  const pt = r => hcOn? r.total : r.scratch;
+  const teams = tlist().map(t=>{
+    const ds=new Set(t.depts||[]);
+    const mem=rows.filter(r=>ds.has(r.dept||'（部署なし）'));
+    let reps;
+    if(S.meta.teamMode==='top') reps=mem.slice().sort((a,b)=>pt(b)-pt(a)).slice(0,nRep);
+    else reps=mem.filter(r=>r.rep);
+    const score=reps.reduce((s,r)=>s+pt(r),0);
+    const done=reps.length>0 && (S.meta.teamMode==='top'? mem.every(r=>r.done) : reps.every(r=>r.done));
+    const warn = S.meta.teamMode==='rep' && reps.length!==nRep ? `代表者が${reps.length}人（${nRep}人のはず）` : '';
+    return {...t, mem, reps, score, done, warn};
+  });
+  teams.sort((a,b)=>b.score-a.score);
+  teams.forEach((t,i)=>{ t.rank=(i>0&&teams[i-1].score===t.score)? teams[i-1].rank : i+1; });
+  return {rows, done, N, prizes, teams, allDone, pt};
+}
+
+/* ================= 描画 ================= */
+let TAB='setup';
+let renderTimer=null;
+function renderSoon(){ clearTimeout(renderTimer); renderTimer=setTimeout(render,120); }
+function showTab(t){
+  TAB=t; $$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+  $$('section.tab').forEach(s=>s.classList.toggle('on',s.id==='tab-'+t));
+  render(true);
+}
+function render(force){
+  $('#evTitle').textContent = S ? `${S.meta.name||'（名前未設定）'}　${S.meta.date||''}` : '大会が選ばれていません';
+  if(TAB==='setup') renderSetup();
+  if(!S) return;
+  ({players:renderPlayers, teams:renderTeams, score:renderScore, result:renderResult, show:renderShow}[TAB]||(()=>{}))(force);
+}
+const keepVal=(el,v)=>{ if(el && el!==document.activeElement) el.value=v??''; };
+
+let INDEX={};
+async function loadIndex(){ try{ INDEX = (await getPath('index'))||{}; }catch(e){ INDEX={}; setSync('ng'); } }
+function renderSetup(){
+  const sel=$('#evSel'); const ids=Object.keys(INDEX).sort((a,b)=>String(INDEX[b].date).localeCompare(String(INDEX[a].date)));
+  sel.innerHTML = ids.length? ids.map(id=>`<option value="${esc(id)}"${id===EV?' selected':''}>${esc(INDEX[id].date||'')}　${esc(INDEX[id].name||'(名前なし)')}</option>`).join('') : '<option value="">（まだありません）</option>';
+  $$('.ifev').forEach(e=>e.style.display=S?'':'none');
+  $('#dbUrl').value = DB;
+  if(!S) return;
+  const m=S.meta;
+  keepVal($('#mName'),m.name); keepVal($('#mDate'),m.date); keepVal($('#mPlace'),m.place); keepVal($('#mGames'),G());
+  keepVal($('#mHcF'),m.hcF); keepVal($('#mTie'),m.tie);
+  const pzSig=JSON.stringify(m.prizes);
+  if(!$('#przBody').contains(document.activeElement) && $('#przBody').dataset.sig!==pzSig){
+    $('#przBody').dataset.sig=pzSig;
+    $('#przBody').innerHTML = m.prizes.map((p,i)=>`<tr data-i="${i}">
+      <td><input type="text" data-k="name" value="${esc(p.name)}"></td>
+      <td><select data-k="side"><option value="top"${p.side!=='bottom'?' selected':''}>上から</option><option value="bottom"${p.side==='bottom'?' selected':''}>下から</option></select></td>
+      <td><input type="number" min="1" data-k="pos" value="${esc(p.pos)}"> 位</td>
+      <td><button class="btn warn sm" data-del>削除</button></td></tr>`).join('') || '<tr><td colspan="4" class="note">（優勝・準優勝・3位のみ）</td></tr>';
+  }
+}
+
+/* --- 参加者 --- */
+function fillDeptSelect(sel, withAll='すべての部署'){
+  const cur=sel.value, ds=depts();
+  sel.innerHTML=`<option value="">${withAll}</option>`+ds.map(d=>`<option>${esc(d)}</option>`).join('');
+  sel.value = ds.includes(cur)? cur : '';
+}
+function renderPlayers(force){
+  const all=plist(), act=document.activeElement;
+  const abs=all.filter(p=>p.absent).length;
+  $('#pCount').textContent = `（参加 ${all.length-abs}人${abs?`・欠席 ${abs}人`:''}）`;
+  if($('#pDept')!==act) fillDeptSelect($('#pDept'));
+  $('#deptList').innerHTML=depts().map(d=>`<option value="${esc(d)}">`).join('');
+  const fd=$('#pDept').value, q=$('#pFind').value.trim(), sa=$('#pShowAbs').checked;
+  const ps=all.filter(p=>(!fd||(p.dept||'（部署なし）')===fd) && (!q||String(p.name).includes(q)) && (sa||!p.absent));
+  const body=$('#pBody');
+  const sig=ps.map(p=>p.id).join(',');
+  if(force || body.dataset.sig!==sig){
+    if(body.contains(act) && !force) return; // 入力中は作り直さない
+    body.dataset.sig=sig;
+    body.innerHTML = ps.map(p=>`<tr data-id="${p.id}">
+      <td><input class="s" type="number" data-k="no"></td>
+      <td><input type="text" data-k="dept" list="deptList"></td>
+      <td><input type="text" data-k="name"></td>
+      <td><select data-k="sex"><option value=""></option><option>男</option><option>女</option></select></td>
+      <td><input class="s" type="number" data-k="age"></td>
+      <td><input class="m" type="text" data-k="birth" placeholder="1980/4/1"></td>
+      <td><input class="s" type="number" data-k="hc"></td>
+      <td><input class="s" type="text" data-k="lane"></td>
+      <td style="text-align:center"><input type="checkbox" data-k="rep"></td>
+      <td style="text-align:center"><input type="checkbox" data-k="absent"></td>
+      <td><button class="btn warn sm" data-del>削除</button></td></tr>`).join('') || '<tr><td colspan="11" class="note">参加者がいません。上の「出欠表の取り込み」から登録してください。</td></tr>';
+  }
+  body.querySelectorAll('tr[data-id]').forEach(tr=>{
+    const p=S.players[tr.dataset.id]; if(!p) return;
+    tr.classList.toggle('absent',!!p.absent);
+    tr.querySelectorAll('[data-k]').forEach(el=>{
+      if(el===act) return;
+      if(el.type==='checkbox') el.checked=!!p[el.dataset.k]; else el.value=p[el.dataset.k]??'';
+    });
+    const hcIn=tr.querySelector('[data-k=hc]'); hcIn.placeholder = (p.hc===''||p.hc==null)? `自動${effHc(p)}` : '';
+    const agIn=tr.querySelector('[data-k=age]'); const ai=ageInfo(p); agIn.placeholder = ai.birth? String(ai.age) : '';
+  });
+}
+
+/* --- 団体 --- */
+function renderTeams(force){
+  const m=S.meta, act=document.activeElement;
+  keepVal($('#tMode'),m.teamMode); keepVal($('#tN'),m.teamN); keepVal($('#tHc'),+m.teamHc?1:0);
+  $('#tNLabel').firstChild.textContent = m.teamMode==='top'? '上位何人の合計か' : '代表者の人数';
+  const area=$('#teamArea');
+  if(!force && area.contains(act) && act.type==='text') return;
+  const ts=tlist(), ds=depts(), owner={};
+  // スコアだけの変更では作り直さない（他の幹事の入力でクリック先が消えないように）
+  const sig=JSON.stringify([m.teamMode,m.teamN,ts,ds,plist().map(p=>[p.id,p.name,p.dept,!!p.rep,!!p.absent])]);
+  if(!force && area.dataset.sig===sig) return;
+  area.dataset.sig=sig;
+  ts.forEach(t=>(t.depts||[]).forEach(d=>owner[d]=t));
+  const free=ds.filter(d=>!owner[d]);
+  $('#tWarn').innerHTML = (ts.length && free.length)? `<div class="warnbox">どのチームにも入っていない部署：${free.map(esc).join('、')}</div>` : '';
+  const scrollY=window.scrollY;
+  area.innerHTML = ts.map(t=>{
+    const memAll=plist().filter(p=>!p.absent && (t.depts||[]).includes(p.dept||'（部署なし）'));
+    const nRep=memAll.filter(p=>p.rep).length;
+    return `<div class="team" data-id="${t.id}">
+      <div class="hd"><input type="text" data-k="name" value="${esc(t.name)}" placeholder="チーム名">
+        <button class="btn warn sm" data-tdel>削除</button></div>
+      <div class="small" style="margin-bottom:4px">部署（タップで選ぶ）</div>
+      <div class="chips">${ds.map(d=>{ const o=owner[d]; const on=o&&o.id===t.id, dis=o&&!on;
+        return `<label class="chip ${on?'on':''} ${dis?'dis':''}" title="${dis?esc(o.name)+' に入っています':''}"><input type="checkbox" data-dept="${esc(d)}" ${on?'checked':''} ${dis?'disabled':''}>${esc(d)}</label>`; }).join('') || '<span class="note">参加者を登録すると部署が出ます</span>'}</div>
+      ${m.teamMode==='rep' ? `<div class="small">代表者 <span class="cnt ${nRep!==+m.teamN?'bad':''}">${nRep} / ${+m.teamN}人</span>（${memAll.length}人中）</div>
+      <div class="reps">${memAll.map(p=>`<label><input type="checkbox" data-rep="${p.id}" ${p.rep?'checked':''}>${esc(p.name)}</label>`).join('')}</div>`
+      : `<div class="small">メンバー ${memAll.length}人のうち、合計の高い ${+m.teamN}人の合計で順位を決めます</div>`}
+    </div>`;
+  }).join('') || '<p class="note">「＋ チームを追加」でチームを作ってください。</p>';
+  window.scrollTo(0,scrollY);
+}
+
+/* --- スコア入力 --- */
+const laneNum = p => { const n=parseInt(half(p.lane),10); return isNaN(n)? null : n; };
+function renderScore(force){
+  const g=G(), act=document.activeElement;
+  if($('#sDept')!==act) fillDeptSelect($('#sDept'));
+  const all=plist().filter(p=>!p.absent);
+  const doneN=all.filter(p=>{ for(let i=1;i<=g;i++) if(scoreOf(p.id,i)==null) return false; return true; }).length;
+  $('#sProg').textContent=`（入力済み ${doneN} / ${all.length}人）`;
+  const from=+$('#sFrom').value||0, to=+$('#sTo').value||0, fd=$('#sDept').value, q=$('#sFind').value.trim(), todo=$('#sTodo').checked;
+  const area=$('#scoreArea');
+  let ps=all.filter(p=>{
+    const ln=laneNum(p);
+    if(from && (ln==null||ln<from)) return false;
+    if(to && (ln==null||ln>to)) return false;
+    if(fd && (p.dept||'（部署なし）')!==fd) return false;
+    if(q && !String(p.name).includes(q)) return false;
+    return true;
+  });
+  if(todo){
+    // 入力し終えた人がすぐ消えないように、絞り込み直すまでは前回の表示を残す
+    const keep=new Set(!force && area.dataset.todoKeep? area.dataset.todoKeep.split(',') : []);
+    ps=ps.filter(p=>{ for(let i=1;i<=g;i++) if(scoreOf(p.id,i)==null) return true; return keep.has(p.id); });
+  }
+  ps.sort((a,b)=>(laneNum(a)??1e9)-(laneNum(b)??1e9) || (+a.no||0)-(+b.no||0));
+  const sig = g+'|'+ps.map(p=>p.id+':'+p.lane+':'+p.name+':'+(p.rep?1:0)).join(',');
+  if(force || area.dataset.sig!==sig){
+    if(!force && area.contains(act)) { /* 入力中は並びを変えない */ }
+    else {
+      area.dataset.sig=sig; area.dataset.todoKeep=ps.map(p=>p.id).join(',');
+      const groups=new Map(); ps.forEach(p=>{ const k=laneNum(p)==null?'未設定':String(laneNum(p)); if(!groups.has(k)) groups.set(k,[]); groups.get(k).push(p); });
+      area.innerHTML = ps.length? [...groups].map(([l,mem])=>`<div class="lanegrp"><h3>${l==='未設定'?'レーン未設定':esc(l)+' レーン'}</h3><div class="scards">${mem.map(p=>`
+        <div class="scard" data-id="${p.id}">
+          <div class="nm">${esc(p.name||'(名前なし)')}${p.rep&&S.meta.teamMode==='rep'?'<span class="repmark">団体代表</span>':''}</div>
+          <div class="meta" data-meta></div>
+          <div class="gs">${Array.from({length:g},(_,i)=>`<label class="g">${i+1}G<input type="number" inputmode="numeric" min="0" max="300" data-g="${i+1}" enterkeyhint="next"></label>`).join('')}
+            <div class="tot">合計（ハンデ込）<b data-tot></b></div></div>
+        </div>`).join('')}</div></div>`).join('') : '<p class="note">該当する人がいません。</p>';
+      if(VIEW_ONLY) area.querySelectorAll('input').forEach(i=>i.disabled=true);
+    }
+  }
+  area.querySelectorAll('.scard').forEach(c=>{
+    const p=S.players[c.dataset.id]; if(!p) return;
+    let scr=0,n=0;
+    c.querySelectorAll('input[data-g]').forEach(inp=>{
+      const v=scoreOf(c.dataset.id,+inp.dataset.g);
+      if(inp!==act && !inp.classList.contains('saving') && !inp.classList.contains('bad')) inp.value = v??'';
+      if(v!=null){ scr+=v; n++; }
+    });
+    const hc=effHc(p);
+    c.querySelector('[data-meta]').textContent = `${p.dept||''}　ハンデ ${hc}/G`;
+    c.querySelector('[data-tot]').textContent = n? (scr+hc*n) : '—';
+    c.classList.toggle('done', n===g);
+  });
+}
+
+/* --- 成績 --- */
+function renderResult(){
+  const R=compute(), g=G();
+  $('#progress').textContent = `入力済み ${R.N} / ${R.rows.length} 人`;
+  $('#provTag').innerHTML = R.allDone? '' : '<span class="prov">暫定（入力途中）</span>';
+  $('#prTitle').textContent = `${S.meta.name||'ボウリング大会'}　成績表`;
+  $('#prSub').textContent = [S.meta.date, S.meta.place, `${g}ゲーム`, `参加${R.rows.length}人`, R.allDone?'':'※暫定'].filter(Boolean).join('　');
+  const pz = R.prizes.map(p=>`<div class="prize"><div class="k">${p.gold?'🏆 ':''}${esc(p.kind)}</div><div class="v">${esc(p.who.name)}</div><div class="s">${esc(p.who.dept||'')}　${p.who.total}点</div></div>`)
+    .concat(R.teams.filter(t=>t.rank<=3 && t.reps.length).map(t=>`<div class="prize"><div class="k">🚩 団体 ${t.rank}位</div><div class="v">${esc(t.name)}</div><div class="s">${t.score}点</div></div>`));
+  $('#prizeList').innerHTML = pz.join('') || '<p class="note">スコアが入ると表示されます。</p>';
+  $('#teamBody').innerHTML = R.teams.map(t=>`<tr class="${t.rank<=3?'r'+t.rank:''}"><td class="rk">${t.rank<=3?`<span class="medal m${t.rank}">${t.rank}</span>`:t.rank}</td>
+    <td><b>${esc(t.name)}</b>${t.done?'':'<span class="inc">　入力中</span>'}<div class="small">${(t.depts||[]).map(esc).join('・')}</div>${t.warn?`<div class="small" style="color:var(--ng)">${esc(t.warn)}</div>`:''}</td>
+    <td class="small">${t.reps.map(r=>`${esc(r.name)}(${r.done?R.pt(r):'—'})`).join('、')}</td><td class="num"><b>${t.score}</b></td></tr>`).join('') || '<tr><td colspan="4" class="note">「③ 団体戦」でチームを作ってください。</td></tr>';
+  $('#indHead').innerHTML = `<tr><th class="rk">順位</th><th>氏名</th><th>部署</th><th class="num">年齢</th>${Array.from({length:g},(_,i)=>`<th class="num">${i+1}G</th>`).join('')}<th class="num">スクラッチ</th><th class="num">ハンデ</th><th class="num">合計</th></tr>`;
+  const tag={}; R.prizes.forEach(p=>{ if(!p.main) tag[p.who.id]=p.kind.replace(/（.*）/,''); });
+  $('#indBody').innerHTML = R.rows.map(r=>`<tr class="${r.done&&r.rank<=3?'r'+r.rank:''}"><td class="rk">${!r.done?'<span class="inc">—</span>':r.rank<=3?`<span class="medal m${r.rank}">${r.rank}</span>`:r.rank}</td><td><b>${esc(r.name)}</b>${tag[r.id]?`<span class="tag">${esc(tag[r.id])}</span>`:''}${r.done?'':'<span class="inc">　入力中</span>'}</td><td>${esc(r.dept||'')}</td><td class="num">${r.age??''}</td>${r.gs.map(s=>`<td class="num">${s??''}</td>`).join('')}<td class="num">${r.scratch}</td><td class="num">${r.hc*r.entered}</td><td class="num"><b>${r.total}</b></td></tr>`).join('') || `<tr><td colspan="${g+7}" class="note">参加者がいません。</td></tr>`;
+}
+
+/* --- 結果発表 --- */
+const OPEN=new Set();
+function renderShow(){
+  const R=compute();
+  $('#showTitle').textContent = `🎳 ${S.meta.name||'ボウリング大会'}　結果発表${R.allDone?'':'（暫定）'}`;
+  const card=(key,k,v,s,cls='')=>`<div class="sc ${cls} ${OPEN.has(key)?'':'hide'}" data-key="${esc(key)}"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+  const others=R.prizes.filter(p=>!p.main).sort((a,b)=>b.idx-a.idx), mains=R.prizes.filter(p=>p.main).sort((a,b)=>b.idx-a.idx);
+  const ind=others.concat(mains).map(p=>card('i:'+p.kind, (p.gold?'🏆 ':'')+esc(p.kind), esc(p.who.name), `${esc(p.who.dept||'')}　${p.who.total}点`, p.gold?'gold':''));
+  const tm=R.teams.filter(t=>t.rank<=3&&t.reps.length).slice().reverse().map(t=>card('t:'+t.id, `🚩 団体 ${t.rank}位`, esc(t.name), `${t.score}点`, 'team'));
+  $('#showArea').innerHTML = (tm.length?`<div class="showsub">団体戦</div><div class="showgrid">${tm.join('')}</div>`:'') + `<div class="showsub">個人戦</div><div class="showgrid">${ind.join('')||'<p>スコアが入ると表示されます。</p>'}</div>`;
+}
+
+/* ================= 同期（Firebase のストリーミング） ================= */
+let ES=null, lastMsg=0;
+function connect(){
+  if(ES){ ES.close(); ES=null; }
+  if(!DB||!EV||typeof EventSource==='undefined') return;
+  ES=new EventSource(`${DB}/bowling/events/${EV}.json`);
+  const onEv=type=>e=>{
+    lastMsg=Date.now(); setSync(PENDING?'saving':'ok');
+    let msg; try{ msg=JSON.parse(e.data); }catch(_){ return; }
+    if(!msg) return;
+    const p=String(msg.path||'/').replace(/^\/+/,'');
+    if(type==='put' && !p){
+      if(msg.data===null){ if(S){ toast('この大会は削除されました'); S=null; render(true);} return; }
+      S=norm(msg.data);
+    } else {
+      if(!S) S=norm(null);
+      if(type==='put') setIn(S,p,msg.data);
+      else Object.entries(msg.data||{}).forEach(([k,v])=>setIn(S,(p?p+'/':'')+k,v));
+      S=norm(S);
+    }
+    renderSoon();
+  };
+  ES.addEventListener('put',onEv('put'));
+  ES.addEventListener('patch',onEv('patch'));
+  ES.addEventListener('keep-alive',()=>{ lastMsg=Date.now(); });
+  ES.onopen=()=>{ lastMsg=Date.now(); setSync('ok'); };
+  // 一時的な切断は自動でつなぎ直す（閉じてしまったときだけエラー表示）
+  ES.onerror=()=>{ setSync(ES && ES.readyState===2 ? 'ng' : 're'); };
+}
+// ストリームが止まっている（会社のネットワークなど）ときの予備：10秒ごとに読み直す
+setInterval(async()=>{
+  if(!DB||!EV||!S||document.hidden||PENDING) return;
+  if(Date.now()-lastMsg < 45000) return;
+  try{ const e=await fb('GET','events/'+EV); if(PENDING) return; if(e){ S=norm(e); renderSoon(); setSync('ok'); } }catch(err){ setSync('ng'); }
+}, 10000);
+
+/* ================= 操作 ================= */
+async function openEvent(id){
+  if(!id) return;
+  EV=id; localStorage.setItem(LS_EV,id);
+  try{ S = norm(await getPath('events/'+id)); }catch(e){ S=null; toast('読み込めませんでした'); }
+  OPEN.clear(); connect(); render(true);
+}
+const EP = () => `events/${EV}`;
+async function saveMeta(){ await put(`${EP()}/meta`, S.meta); await put(`index/${EV}`, {name:S.meta.name||'', date:S.meta.date||''}); INDEX[EV]={name:S.meta.name,date:S.meta.date}; }
+function nextNo(){ return Math.max(0,...Object.values(S.players).map(p=>+p.no||0))+1; }
+
+$('#nav').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; if(!S && b.dataset.t!=='setup'){ toast('先に大会を開いてください'); return; } showTab(b.dataset.t); };
+$('#evOpen').onclick=()=>openEvent($('#evSel').value);
+$('#evNew').onclick=async()=>{
+  const name=await ask('新しい大会の名前を入れてください', {input:'社内ボウリング大会'}); if(name===null) return;
+  const id=uid('e'); const e=blankEvent(); e.meta.name=name.trim();
+  await put('events/'+id, {meta:e.meta}); await put('index/'+id, {name:e.meta.name, date:e.meta.date});
+  INDEX[id]={name:e.meta.name,date:e.meta.date}; await openEvent(id); toast('大会を作りました');
+};
+$('#evDel').onclick=async()=>{
+  if(!S) return;
+  if(!await ask(`「${S.meta.name}」を削除します。\n参加者・スコアもすべて消え、元に戻せません。よろしいですか？`, {ok:'削除する'})) return;
+  if(ES){ ES.close(); ES=null; }
+  await put('events/'+EV, null); await put('index/'+EV, null); delete INDEX[EV];
+  S=null; EV=''; localStorage.removeItem(LS_EV); render(true); toast('削除しました');
+};
+const metaMap={mName:'name',mDate:'date',mPlace:'place',mGames:'games',mHcF:'hcF',mTie:'tie',tMode:'teamMode',tN:'teamN',tHc:'teamHc'};
+Object.entries(metaMap).forEach(([id,k])=>{
+  $('#'+id).addEventListener('change', async e=>{
+    if(!S) return; let v=e.target.value;
+    if(['games','teamN','teamHc'].includes(k)) v=+v;
+    S.meta[k]=v; await saveMeta(); render(true); toast('保存しました');
+  });
+});
+// 賞
+async function savePrizes(){ await put(`${EP()}/meta/prizes`, S.meta.prizes.length? S.meta.prizes : null); }
+$('#przBody').addEventListener('change', async e=>{
+  const tr=e.target.closest('tr[data-i]'); if(!tr) return; const p=S.meta.prizes[+tr.dataset.i]; const k=e.target.dataset.k;
+  p[k] = k==='pos'? (+e.target.value||1) : e.target.value.trim();
+  await savePrizes(); toast('保存しました');
+});
+$('#przBody').addEventListener('click', async e=>{
+  if(!e.target.matches('[data-del]')) return;
+  S.meta.prizes.splice(+e.target.closest('tr').dataset.i,1); await savePrizes(); render(true);
+});
+$('#przAdd').onclick=async()=>{ S.meta.prizes.push({name:'特別賞',side:'top',pos:7}); await savePrizes(); render(true); };
+$('#tbGo').onclick=async()=>{
+  const nm=$('#tbName').value.trim()||'飛び賞', f=+$('#tbFrom').value, st=+$('#tbStep').value, t=+$('#tbTo').value;
+  if(!(f>=4 && st>=1 && t>=f)){ ask('「何位から」は4以上、「何位まで」は「何位から」以上にしてください',{alert:true}); return; }
+  const have=new Set(S.meta.prizes.filter(p=>p.side!=='bottom').map(p=>+p.pos)); let n=0;
+  for(let i=f;i<=t;i+=st){ if(have.has(i)) continue; S.meta.prizes.push({name:nm,side:'top',pos:i}); n++; }
+  // 上からの賞は順位順、下からの賞は後ろに
+  S.meta.prizes.sort((a,b)=>(a.side==='bottom')-(b.side==='bottom') || (a.side==='bottom'? b.pos-a.pos : a.pos-b.pos));
+  await savePrizes(); render(true); toast(`${n}件追加しました`);
+};
+// 共有
+$('#showShare').onchange=e=>$('#shareBody').style.display=e.target.checked?'':'none';
+async function switchDb(u){
+  DB=u; if(u) localStorage.setItem(LS_DB,u); else localStorage.removeItem(LS_DB);
+  setSync('ok'); await loadIndex(); S=null; if(INDEX[EV]) await openEvent(EV); else connect(); render(true);
+}
+$('#dbSave').onclick=async()=>{
+  const u=$('#dbUrl').value.trim().replace(/\/+$/,'');
+  if(!/^https:\/\/\S+$/.test(u)){ ask('https:// から始まるURLを入れてください',{alert:true}); return; }
+  await switchDb(u); toast('共有先に接続しました');
+};
+$('#dbOff').onclick=async()=>{ await switchDb(''); toast('この端末だけで使います'); };
+function linkFor(view){
+  if(!DB){ ask('先に共有先URLに接続してください',{alert:true}); return null; }
+  const u=new URL(location.href.split('?')[0]); u.searchParams.set('db',DB); if(EV) u.searchParams.set('ev',EV); if(view) u.searchParams.set('view','1'); return u.toString();
+}
+async function copy(t){ try{ await navigator.clipboard.writeText(t); toast('コピーしました'); }catch(e){ ask('このリンクをコピーしてください\n\n'+t,{alert:true}); } }
+$('#copyLink').onclick=()=>{ const l=linkFor(false); if(l) copy(l); };
+$('#copyView').onclick=()=>{ const l=linkFor(true); if(l) copy(l); };
+// バックアップ
+$('#bkSave').onclick=()=>{
+  if(!S) return;
+  const blob=new Blob([JSON.stringify({app:'bowling',version:2,event:S},null,1)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`ボウリング大会_${S.meta.date||''}_${(S.meta.name||'').replace(/[\\/:*?"<>|]/g,'')}.json`; a.click();
+};
+$('#bkLoad').onchange=async e=>{
+  const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  try{
+    const j=JSON.parse(await f.text()); if(j.app!=='bowling') throw 0;
+    const ev=norm(j.event); const id=uid('e');
+    await put('events/'+id, ev); await put('index/'+id,{name:ev.meta.name,date:ev.meta.date});
+    INDEX[id]={name:ev.meta.name,date:ev.meta.date}; await openEvent(id); toast('新しい大会として読み込みました');
+  }catch(err){ ask('このファイルは読み込めません',{alert:true}); }
+};
+
+/* --- 参加者の操作 --- */
+['#pDept','#pFind','#pShowAbs'].forEach(s=>$(s).addEventListener('input',()=>renderPlayers(true)));
+$('#pAdd').onclick=async()=>{
+  const id=uid('p'); S.players[id]={no:nextNo(),dept:$('#pDept').value||'',name:'',sex:'',age:'',birth:'',hc:'',lane:'',rep:false,absent:false};
+  await put(`${EP()}/players/${id}`, S.players[id]);
+  $('#pFind').value=''; $('#pShowAbs').checked=true; renderPlayers(true);
+  const r=document.querySelector(`#pBody tr[data-id="${id}"] [data-k=name]`); if(r){ r.scrollIntoView({block:'center'}); r.focus(); }
+};
+$('#pBody').addEventListener('change', async e=>{
+  const tr=e.target.closest('tr[data-id]'); const k=e.target.dataset.k; if(!tr||!k) return;
+  const id=tr.dataset.id, p=S.players[id]; if(!p) return;
+  let v = e.target.type==='checkbox'? e.target.checked : e.target.value.trim();
+  if(k==='birth' && v){ const b=parseBirth(v); if(!b){ toast('生年月日は 1980/4/1 のように入れてください'); return; } v=b; e.target.value=b; }
+  if(k==='no') v=+v||0;
+  p[k]=v; await put(`${EP()}/players/${id}/${k}`, v);
+  renderPlayers();
+});
+$('#pBody').addEventListener('click', async e=>{
+  if(!e.target.matches('[data-del]')) return;
+  const id=e.target.closest('tr').dataset.id; const p=S.players[id];
+  const hasScore=S.scores[id]&&Object.keys(S.scores[id]).length;
+  if(!await ask(`「${p.name||'(名前なし)'}」を削除しますか？${hasScore?'\n入力済みのスコアも消えます。':''}\n（当日休みの人は「欠席」にチェックする方がおすすめです）`,{ok:'削除する'})) return;
+  delete S.players[id]; delete S.scores[id];
+  await patch(EP(), {[`players/${id}`]:null, [`scores/${id}`]:null}); renderPlayers(true);
+});
+// レーン割り当て
+$('#lnGo').onclick=async()=>{
+  const st=+$('#lnStart').value||1, per=+$('#lnPer').value||5, ord=$('#lnOrder').value;
+  let ps=plist().filter(p=>!p.absent);
+  if(!ps.length) return;
+  const hasLane=ps.some(p=>String(p.lane||'').trim());
+  if(ord==='random'){ for(let i=ps.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [ps[i],ps[j]]=[ps[j],ps[i]]; } }
+  else if(ord==='mix'){
+    const g=new Map(); ps.forEach(p=>{ const d=p.dept||''; if(!g.has(d)) g.set(d,[]); g.get(d).push(p); });
+    // 各部署から1人ずつ順番に取り出して並べる → 同じレーンに同じ部署が固まりにくい
+    const lists=[...g.values()].sort((a,b)=>b.length-a.length), out=[];
+    while(lists.some(l=>l.length)) lists.forEach(l=>{ if(l.length) out.push(l.shift()); });
+    ps=out;
+  }
+  const lanes=Math.ceil(ps.length/per);
+  if(!await ask(`${ps.length}人を ${st}〜${st+lanes-1} レーン（${lanes}レーン・1レーン最大${per}人）に割り当てます。${hasLane?'\n今のレーンはすべて書き換わります。':''}`)) return;
+  const up={};
+  ps.forEach((p,i)=>{ const ln=String(st+Math.floor(i/per)); S.players[p.id].lane=ln; up[`players/${p.id}/lane`]=ln; });
+  await patch(EP(), up); renderPlayers(true); toast('レーンを割り当てました');
+};
+
+/* --- 取り込み --- */
+let XLSXP=null;
+function loadXLSX(){
+  if(window.XLSX) return Promise.resolve();
+  return XLSXP ||= new Promise((res,rej)=>{ const s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; s.onload=res; s.onerror=()=>{ XLSXP=null; rej(new Error('Excel読み込み部品を取得できませんでした（ネット接続を確認）')); }; document.head.appendChild(s); });
+}
+const COLS = {
+  name:/^(氏名|名前|お名前|社員名)$/, dept:/^(部署|部署名|所属|所属部署|部門|部課)$/, sex:/^性別$/, age:/^年齢/, birth:/(生年月日|誕生日)/,
+  hc:/^(ハンデ|ハンディ|ﾊﾝﾃﾞ|HC|H\/C)/i, rep:/代表/, lane:/レーン/,
+};
+const PLAN_PRI=[/^出欠席予定$/, /^(出欠|出欠席|参加|出席|参加可否|出欠予定|参加予定)$/, /(出欠|参加)/];
+function deptFromSheet(n){ const m=half(n).trim().match(/^\d+[\s　._-]*(.+)$/); return (m?m[1]:String(n||'')).trim(); }
+function planOf(v){
+  const s=normLabel(v);
+  if(/^(〇|○|◯|o|O|◎|出|出席|参加|可|有)$/.test(s)) return 'yes';
+  if(/^(×|x|X|✕|✖|欠|欠席|不参加|不可|無|-)$/.test(s)) return 'no';
+  return s? 'other' : 'blank';
+}
+function parseTable(rows, sheetName){
+  const warn=[];
+  let h=-1, col={};
+  for(let r=0;r<Math.min(rows.length,20);r++){
+    const cells=(rows[r]||[]).map(normLabel);
+    const ni=cells.findIndex(c=>COLS.name.test(c));
+    if(ni<0) continue;
+    h=r; col={name:ni};
+    for(const k of ['dept','sex','age','birth','hc','rep','lane']){ const i=cells.findIndex(c=>COLS[k].test(c)); if(i>=0) col[k]=i; }
+    for(const re of PLAN_PRI){ const i=cells.findIndex(c=>re.test(c)&&!/当日/.test(c)); if(i>=0){ col.plan=i; break; } }
+    break;
+  }
+  if(h<0) return {people:[], warn:[`「${sheetName||'貼り付け'}」：見出し行（氏名）が見つからないため読み飛ばしました`]};
+  const sheetDept=deptFromSheet(sheetName), people=[];
+  for(let r=h+1;r<rows.length;r++){
+    const row=rows[r]||[]; const raw=row[col.name];
+    if(raw==null||typeof raw==='number') continue;
+    const name=String(raw).replace(/\s+/g,' ').trim();
+    if(!name || /^(計|合計|小計|以上|※)/.test(name) || name.length>20) continue;
+    const get=k=> col[k]==null? '' : row[col[k]];
+    const sx=normLabel(get('sex'));
+    people.push({
+      name, dept:String(get('dept')||'').trim()||sheetDept,
+      sex: /^(女|女性|F|f)$/.test(sx)?'女': /^(男|男性|M|m)$/.test(sx)?'男':'',
+      age: col.age!=null? String(half(get('age'))).replace(/[^\d]/g,'') : undefined,
+      birth: col.birth!=null? parseBirth(get('birth')) : undefined,
+      hc: col.hc!=null? String(half(get('hc'))).replace(/[^\d.]/g,'') : undefined,
+      rep: col.rep!=null? planOf(get('rep'))==='yes' : undefined,
+      lane: col.lane!=null? String(half(get('lane'))).replace(/[^\d]/g,'') : undefined,
+      plan: col.plan==null? 'yes' : planOf(get('plan')),
+    });
+  }
+  if(!sheetDept && col.dept==null) warn.push('部署の列が無いため、部署なしで取り込みます');
+  return {people, warn, hasPlan:col.plan!=null};
+}
+async function importPeople(list, warns){
+  const mode=$('#impMode').value;
+  if(mode==='upd') warns=warns.filter(w=>!w.includes('部署の列')); // 更新は名前で当てるので部署は不要
+  const key=p=>(p.dept||'')+'\t'+p.name;
+  const exist=new Map(Object.entries(S.players).map(([id,p])=>[key(p),id]));
+  const byName=new Map(); Object.entries(S.players).forEach(([id,p])=>{ byName.set(p.name, byName.has(p.name)? null : id); });
+  const seen=new Set(), up={};
+  let add=0, upd=0, toAbs=0, skip=0, notFound=0, dup=0;
+  const deptsIn=new Set(list.map(p=>p.dept));
+  const stat={}; list.forEach(p=>{ const s=stat[p.dept||'（部署なし）'] ||= {yes:0,no:0,blank:0,other:0}; s[p.plan]++; });
+  let no=nextNo();
+  for(const p of list){
+    const k=key(p);
+    if(seen.has(k)){ dup++; continue; } seen.add(k);
+    let id=exist.get(k);
+    if(mode==='upd' && !id && byName.get(p.name)) id=byName.get(p.name); // 部署名の書き方が違っても名前が1人だけなら当てる
+    const fields={}; ['sex','age','birth','hc','rep','lane'].forEach(f=>{ if(p[f]!==undefined && p[f]!=='') fields[f]=p[f]; });
+    if(mode==='upd'){
+      if(!id){ notFound++; continue; }
+      Object.entries(fields).forEach(([f,v])=>{ up[`players/${id}/${f}`]=v; }); upd++; continue;
+    }
+    if(p.plan!=='yes'){
+      if(id && !S.players[id].absent){ up[`players/${id}/absent`]=true; toAbs++; } else skip++;
+      continue;
+    }
+    if(id){ Object.entries({...fields, dept:p.dept, absent:false}).forEach(([f,v])=>{ up[`players/${id}/${f}`]=v; }); upd++; }
+    else { id=uid('p'); up[`players/${id}`]={no:no++, name:p.name, dept:p.dept||'', sex:'', age:'', birth:'', hc:'', lane:'', rep:false, absent:false, ...fields}; add++; }
+  }
+  if(mode==='att'){
+    // 取り込んだ部署にいて、今回の表に名前が無い人は欠席に
+    Object.entries(S.players).forEach(([id,p])=>{ if(deptsIn.has(p.dept) && !seen.has(key(p)) && !p.absent && !up[`players/${id}/absent`]){ up[`players/${id}/absent`]=true; toAbs++; } });
+  }
+  let msg='';
+  if(mode==='att'){
+    msg += '部署別（○ / × / 空欄）\n' + Object.entries(stat).map(([d,s])=>`　${d}：${s.yes} / ${s.no} / ${s.blank+s.other}`).join('\n');
+    msg += `\n\n新しく追加 ${add}人、更新 ${upd}人、欠席にする ${toAbs}人`;
+    const bl=Object.values(stat).reduce((a,s)=>a+s.blank+s.other,0);
+    if(bl) msg+=`\n※出欠が空欄・不明の ${bl}人は取り込みません`;
+  } else {
+    msg += `更新 ${upd}人${notFound?`\n名簿に見つからない ${notFound}人は飛ばします`:''}`;
+  }
+  if(dup) msg+=`\n同じ部署・氏名が重複している ${dup}行は1人にまとめました`;
+  if(warns.length) msg+='\n\n'+warns.join('\n');
+  if(!Object.keys(up).length){ ask(msg+'\n\n取り込む内容がありません。',{alert:true}); return; }
+  if(!await ask(msg+'\n\nこの内容で取り込みますか？',{ok:'取り込む'})) return;
+  Object.entries(up).forEach(([k,v])=>setIn(S,k,v));
+  await patch(EP(), up);
+  render(true); toast('取り込みました');
+}
+$('#impFile').onchange=async e=>{
+  const files=[...e.target.files]; e.target.value=''; if(!files.length) return;
+  try{ await loadXLSX(); }catch(err){ ask(err.message,{alert:true}); return; }
+  const all=[], warns=[];
+  for(const f of files){
+    try{
+      const wb=XLSX.read(await f.arrayBuffer(), {type:'array', cellDates:false});
+      wb.SheetNames.forEach(sn=>{
+        const ws=wb.Sheets[sn]; if(!ws||!ws['!ref']) return;
+        const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:true});
+        const r=parseTable(rows, wb.SheetNames.length===1 && !/^\d/.test(half(sn).trim())? '' : sn);
+        if(!r.people.length && r.warn.length){ warns.push(`${f.name} ${r.warn[0]}`); return; }
+        r.warn.forEach(w=>warns.push(`${f.name}「${sn}」：${w}`));
+        all.push(...r.people);
+      });
+    }catch(err){ warns.push(`${f.name}：読み込めませんでした`); }
+  }
+  if(!all.length){ ask('取り込める人が見つかりませんでした。\n\n'+warns.join('\n'),{alert:true}); return; }
+  await importPeople(all, warns);
+};
+$('#pasteGo').onclick=async()=>{
+  const rows=$('#paste').value.split(/\r?\n/).filter(l=>l.trim()).map(l=>l.split('\t'));
+  const r=parseTable(rows,'');
+  if(!r.people.length){ ask('取り込める行がありません。見出し行（氏名 など）ごと貼り付けてください。',{alert:true}); return; }
+  await importPeople(r.people, r.warn);
+  $('#paste').value='';
+};
+
+/* --- 団体の操作 --- */
+$('#tAdd').onclick=async()=>{
+  const id=uid('t'); const order=Math.max(0,...tlist().map(t=>+t.order||0))+1;
+  S.teams[id]={name:`チーム${order}`, depts:[], order};
+  await put(`${EP()}/teams/${id}`, S.teams[id]); renderTeams(true);
+};
+$('#teamArea').addEventListener('change', async e=>{
+  const card=e.target.closest('.team'); if(!card) return; const tid=card.dataset.id, t=S.teams[tid];
+  if(e.target.dataset.k==='name'){ t.name=e.target.value.trim(); await put(`${EP()}/teams/${tid}/name`, t.name); renderTeams(true); return; }
+  if(e.target.dataset.dept!=null){
+    const d=e.target.dataset.dept; const s=new Set(t.depts||[]); e.target.checked? s.add(d) : s.delete(d);
+    t.depts=[...s]; await put(`${EP()}/teams/${tid}/depts`, t.depts.length? t.depts : null); renderTeams(true); return;
+  }
+  if(e.target.dataset.rep){
+    const pid=e.target.dataset.rep; S.players[pid].rep=e.target.checked;
+    await put(`${EP()}/players/${pid}/rep`, e.target.checked); renderTeams(true);
+  }
+});
+$('#teamArea').addEventListener('click', async e=>{
+  if(!e.target.matches('[data-tdel]')) return;
+  const tid=e.target.closest('.team').dataset.id;
+  if(!await ask(`「${S.teams[tid].name}」を削除しますか？（参加者やスコアは消えません）`,{ok:'削除する'})) return;
+  delete S.teams[tid]; await put(`${EP()}/teams/${tid}`, null); renderTeams(true);
+});
+
+/* --- スコアの操作 --- */
+['#sFrom','#sTo','#sDept','#sFind','#sTodo'].forEach(s=>$(s).addEventListener('input',()=>{ localStorage.setItem('bowling_lanes', $('#sFrom').value+'-'+$('#sTo').value); renderScore(true); }));
+$('#scoreArea').addEventListener('change', async e=>{
+  const inp=e.target; if(!inp.dataset.g) return;
+  const id=inp.closest('.scard').dataset.id, g=inp.dataset.g, raw=half(inp.value).trim();
+  const v = raw===''? null : Number(raw);
+  if(v!==null && !(Number.isInteger(v) && v>=0 && v<=300)){ inp.classList.add('bad'); toast('0〜300の整数で入力してください'); return; }
+  inp.classList.remove('bad'); inp.classList.add('saving');
+  S.scores[id] ||= {}; if(v===null) delete S.scores[id]['g'+g]; else S.scores[id]['g'+g]=v;
+  try{ await put(`${EP()}/scores/${id}/g${g}`, v); } finally { inp.classList.remove('saving'); }
+  renderScore();
+});
+$('#scoreArea').addEventListener('keydown', e=>{
+  if(e.key!=='Enter' || !e.target.dataset.g) return;
+  e.preventDefault(); const all=$$('#scoreArea input[data-g]'); const i=all.indexOf(e.target);
+  e.target.blur(); // ここで保存される
+  if(all[i+1]){ all[i+1].focus(); all[i+1].select(); }
+});
+
+/* --- 成績・発表 --- */
+$('#printBtn').onclick=()=>window.print();
+$('#showArea').onclick=e=>{ const c=e.target.closest('.sc'); if(!c) return; const k=c.dataset.key; OPEN.has(k)?OPEN.delete(k):OPEN.add(k); c.classList.toggle('hide'); };
+$('#showHideAll').onclick=()=>{ OPEN.clear(); renderShow(); };
+$('#showOpenAll').onclick=()=>{ $$('.sc').forEach(c=>OPEN.add(c.dataset.key)); renderShow(); };
+$('#showFull').onclick=()=>{ const el=$('#tab-show'); try{ document.fullscreenElement? document.exitFullscreen() : el.requestFullscreen?.(); }catch(e){} };
+
+/* ================= 起動 ================= */
+(async()=>{
+  if(VIEW_ONLY) $$('#nav button').forEach(b=>{ if(!['result','show'].includes(b.dataset.t)) b.style.display='none'; });
+  const ln=(localStorage.getItem('bowling_lanes')||'-').split('-'); $('#sFrom').value=ln[0]||''; $('#sTo').value=ln[1]||'';
+  setSync('ok');
+  await loadIndex();
+  if(EV && (INDEX[EV] || !DB)) await openEvent(EV);
+  if(S && !INDEX[EV]) { S=null; if(ES){ES.close();ES=null;} }
+  if(qs.get('db')||qs.get('ev')){ const u=new URL(location.href); u.searchParams.delete('db'); u.searchParams.delete('ev'); history.replaceState(null,'',u); }
+  showTab(VIEW_ONLY? 'result' : (S? 'score' : 'setup'));
+})();
+</script>
+</body>
+</html>
