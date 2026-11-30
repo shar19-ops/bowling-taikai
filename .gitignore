@@ -1,0 +1,7 @@
+# 実名入りのデータは入れない
+*.json
+*.xlsx
+*.xlsm
+*.xls
+*.csv
+*.pdf
