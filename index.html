@@ -254,10 +254,11 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
   <div class="card">
     <h2>出欠表の取り込み</h2>
     <div class="hint">
-      各部署の<b>出欠表（Excel）</b>をまとめて選んでください（複数ファイル可）。<br>
-      ・部署ごとにシートが分かれていればシート名（例「01 総務部」）を部署名にします。「部署」「所属」の列があればそちらを使います。<br>
-      ・見出し行に <b>氏名</b> があれば、ほかの列（出欠席予定・性別・年齢・生年月日・ハンデ・代表）は位置を問わず読み取ります。<br>
-      ・出欠の欄が「○」「出席」「参加」の人だけ参加者にします。取り込み直すと、同じ部署・氏名の人は上書きされ、×に変わった人は欠席になります（入力済みのスコアは消えません）。
+      <b>ボウリング大会出欠表（Excel）</b>を選んでください（部署ごとに別ファイルでも、複数まとめて選べます）。<br>
+      ・シート名を部署名にします。「ボウリング」の <b>出</b> に○の人を参加者に、<b>代表選手</b>に○の人を団体戦の代表にします（「－」の幹事などは除きます）。<br>
+      ・各シートの「（○○で選手を3人選出して下さい）」と「団体戦 選手一覧」シートから、団体戦のチームも自動で作ります。<br>
+      ・取り込み直すと同じ部署・氏名の人は上書きされ、欠に変わった人は欠席になります（入力済みのスコアは消えません）。<br>
+      ・出欠表に性別・年齢は無いので、女性ハンデ・同点の年齢比較には、下の「更新だけ」で名簿（氏名・性別・生年月日）を取り込むか、一覧で直接入力してください。
     </div>
     <div class="row">
       <label class="f">取り込み方<select id="impMode">
@@ -299,7 +300,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
     </div>
     <div class="tbl-wrap" style="max-height:70vh">
       <table class="ptable">
-        <thead><tr><th>No</th><th>部署</th><th>氏名</th><th>性別</th><th>年齢</th><th>生年月日</th><th>ハンデ/G</th><th>レーン</th><th>代表</th><th>欠席</th><th></th></tr></thead>
+        <thead><tr><th>No</th><th>部署</th><th>氏名</th><th>性別</th><th>年齢</th><th>生年月日</th><th>ハンデ/G</th><th>レーン</th><th>チーム</th><th>代表</th><th>欠席</th><th></th></tr></thead>
         <tbody id="pBody"></tbody>
       </table>
     </div>
@@ -312,14 +313,12 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
   <div class="card">
     <h2>団体戦の決め方</h2>
     <div class="row">
-      <label class="f">チームの点数<select id="tMode">
-        <option value="rep">代表者の合計点（代表者を指定）</option>
-        <option value="top">チーム内の上位の人の合計点（自動）</option>
-      </select></label>
-      <label class="f" id="tNLabel">代表者の人数<input type="number" id="tN" min="1" max="50" style="width:100px"></label>
-      <label class="f">ハンデ<select id="tHc"><option value="1">ハンデ込みの点数で</option><option value="0">ハンデなし（スクラッチ）で</option></select></label>
+      <label class="f">1チームの代表選手の人数<input type="number" id="tN" min="1" max="50" style="width:100px"></label>
+      <label class="f">代表選手の点数<select id="tHc"><option value="1">ハンデ込みの点数で合計</option><option value="0">ハンデなし（スクラッチ）で合計</option></select></label>
     </div>
-    <p class="note" style="margin-top:8px">チームは部署の組み合わせで作ります。下の各チームで部署を選び、代表者にチェックを付けてください（代表者は「② 参加者」の「代表」欄でも変えられます）。1位〜3位を表彰します。</p>
+    <p class="note" style="margin-top:8px">チームの順位は<b>代表選手の合計点</b>で決め、1位〜3位を表彰します。<br>
+      出欠表を取り込むと、各シートの「（○○で選手を3人選出して下さい）」と「団体戦 選手一覧」からチームを作り、代表選手欄に○がある人を代表にします。<br>
+      直すときは、下のチームで部署をタップ（その部署の全員をこのチームに）するか、代表選手のチェックを付け替えてください。1人ずつのチームは「② 参加者」の「チーム」欄でも変えられます。</p>
     <div id="tWarn"></div>
   </div>
   <div class="row" style="margin-bottom:12px">
@@ -469,12 +468,12 @@ const DEFAULT_PRIZES = [
   {name:'飛び賞',side:'top',pos:10},{name:'飛び賞',side:'top',pos:20},{name:'飛び賞',side:'top',pos:30},
   {name:'ブービー賞',side:'bottom',pos:2},{name:'ブービーメーカー賞',side:'bottom',pos:1}];
 const blankEvent = () => ({meta:{name:'',date:new Date().toISOString().slice(0,10),place:'',games:2,hcF:'',tie:'old',
-  teamMode:'rep',teamN:5,teamHc:1,prizes:DEFAULT_PRIZES.map(p=>({...p}))}, players:{}, teams:{}, scores:{}});
+  teamN:3,teamHc:1,prizes:DEFAULT_PRIZES.map(p=>({...p}))}, players:{}, teams:{}, scores:{}});
 const arr = v => Array.isArray(v)? v.filter(Boolean) : v&&typeof v==='object'? Object.keys(v).sort((a,b)=>a-b).map(k=>v[k]).filter(Boolean) : [];
 function norm(e){
   const b=blankEvent(); e=e||{};
   const meta={...b.meta,...(e.meta||{})}; meta.prizes=arr(meta.prizes);
-  const teams=e.teams||{}; Object.values(teams).forEach(t=>t.depts=arr(t.depts));
+  const teams=e.teams||{};
   return {meta, players:e.players||{}, teams, scores:e.scores||{}};
 }
 const G = () => Math.max(1, Math.min(4, +S.meta.games||2));
@@ -550,15 +549,13 @@ function compute(){
   const hcOn = +S.meta.teamHc!==0, nRep=Math.max(1,+S.meta.teamN||1);
   const pt = r => hcOn? r.total : r.scratch;
   const teams = tlist().map(t=>{
-    const ds=new Set(t.depts||[]);
-    const mem=rows.filter(r=>ds.has(r.dept||'（部署なし）'));
-    let reps;
-    if(S.meta.teamMode==='top') reps=mem.slice().sort((a,b)=>pt(b)-pt(a)).slice(0,nRep);
-    else reps=mem.filter(r=>r.rep);
+    const mem=rows.filter(r=>r.team===t.id);
+    const reps=mem.filter(r=>r.rep);
     const score=reps.reduce((s,r)=>s+pt(r),0);
-    const done=reps.length>0 && (S.meta.teamMode==='top'? mem.every(r=>r.done) : reps.every(r=>r.done));
-    const warn = S.meta.teamMode==='rep' && reps.length!==nRep ? `代表者が${reps.length}人（${nRep}人のはず）` : '';
-    return {...t, mem, reps, score, done, warn};
+    const done=reps.length>0 && reps.every(r=>r.done);
+    const warn = reps.length!==nRep ? `代表選手が${reps.length}人（${nRep}人のはず）` : '';
+    const depts=[...new Set(mem.map(r=>r.dept||'（部署なし）'))];
+    return {...t, mem, reps, score, done, warn, depts};
   });
   teams.sort((a,b)=>b.score-a.score);
   teams.forEach((t,i)=>{ t.rank=(i>0&&teams[i-1].score===t.score)? teams[i-1].rank : i+1; });
@@ -632,10 +629,13 @@ function renderPlayers(force){
       <td><input class="m" type="text" data-k="birth" placeholder="1980/4/1"></td>
       <td><input class="s" type="number" data-k="hc"></td>
       <td><input class="s" type="text" data-k="lane"></td>
+      <td><select data-k="team" style="max-width:170px"></select></td>
       <td style="text-align:center"><input type="checkbox" data-k="rep"></td>
       <td style="text-align:center"><input type="checkbox" data-k="absent"></td>
-      <td><button class="btn warn sm" data-del>削除</button></td></tr>`).join('') || '<tr><td colspan="11" class="note">参加者がいません。上の「出欠表の取り込み」から登録してください。</td></tr>';
+      <td><button class="btn warn sm" data-del>削除</button></td></tr>`).join('') || '<tr><td colspan="12" class="note">参加者がいません。上の「出欠表の取り込み」から登録してください。</td></tr>';
   }
+  const topt='<option value="">（なし）</option>'+tlist().map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('');
+  body.querySelectorAll('select[data-k=team]').forEach(s=>{ if(s.dataset.o!==topt && s!==act){ s.innerHTML=topt; s.dataset.o=topt; } });
   body.querySelectorAll('tr[data-id]').forEach(tr=>{
     const p=S.players[tr.dataset.id]; if(!p) return;
     tr.classList.toggle('absent',!!p.absent);
@@ -651,33 +651,37 @@ function renderPlayers(force){
 /* --- 団体 --- */
 function renderTeams(force){
   const m=S.meta, act=document.activeElement;
-  keepVal($('#tMode'),m.teamMode); keepVal($('#tN'),m.teamN); keepVal($('#tHc'),+m.teamHc?1:0);
-  $('#tNLabel').firstChild.textContent = m.teamMode==='top'? '上位何人の合計か' : '代表者の人数';
+  keepVal($('#tN'),m.teamN); keepVal($('#tHc'),+m.teamHc?1:0);
   const area=$('#teamArea');
   if(!force && area.contains(act) && act.type==='text') return;
-  const ts=tlist(), ds=depts(), owner={};
+  const ts=tlist(), ds=depts(), act2=plist().filter(p=>!p.absent);
   // スコアだけの変更では作り直さない（他の幹事の入力でクリック先が消えないように）
-  const sig=JSON.stringify([m.teamMode,m.teamN,ts,ds,plist().map(p=>[p.id,p.name,p.dept,!!p.rep,!!p.absent])]);
+  const sig=JSON.stringify([m.teamN,ts,ds,act2.map(p=>[p.id,p.name,p.dept,p.team,!!p.rep])]);
   if(!force && area.dataset.sig===sig) return;
   area.dataset.sig=sig;
-  ts.forEach(t=>(t.depts||[]).forEach(d=>owner[d]=t));
-  const free=ds.filter(d=>!owner[d]);
-  $('#tWarn').innerHTML = (ts.length && free.length)? `<div class="warnbox">どのチームにも入っていない部署：${free.map(esc).join('、')}</div>` : '';
+  // 部署ごとのチームの状態: 全員そのチーム→on、一部→part
+  const dstat={}; act2.forEach(p=>{ const d=p.dept||'（部署なし）'; (dstat[d] ||= {n:0,by:{}}); dstat[d].n++; const k=p.team||''; dstat[d].by[k]=(dstat[d].by[k]||0)+1; });
+  const noTeam=act2.filter(p=>!p.team||!S.teams[p.team]);
+  const noTeamD=[...new Set(noTeam.map(p=>p.dept||'（部署なし）'))];
+  $('#tWarn').innerHTML = (ts.length && noTeam.length)? `<div class="hint" style="margin:8px 0 0">チームに入っていない参加者 ${noTeam.length}人（${noTeamD.map(esc).join('、')}）。団体戦に関係ない方（社長など）はそのままで構いません。</div>` : '';
+  const freeD=ds.filter(d=>(dstat[d]?.by['']||0)>0);
   const scrollY=window.scrollY;
   area.innerHTML = ts.map(t=>{
-    const memAll=plist().filter(p=>!p.absent && (t.depts||[]).includes(p.dept||'（部署なし）'));
-    const nRep=memAll.filter(p=>p.rep).length;
+    const mem=act2.filter(p=>p.team===t.id);
+    const nRep=mem.filter(p=>p.rep).length;
     return `<div class="team" data-id="${t.id}">
       <div class="hd"><input type="text" data-k="name" value="${esc(t.name)}" placeholder="チーム名">
         <button class="btn warn sm" data-tdel>削除</button></div>
-      <div class="small" style="margin-bottom:4px">部署（タップで選ぶ）</div>
-      <div class="chips">${ds.map(d=>{ const o=owner[d]; const on=o&&o.id===t.id, dis=o&&!on;
-        return `<label class="chip ${on?'on':''} ${dis?'dis':''}" title="${dis?esc(o.name)+' に入っています':''}"><input type="checkbox" data-dept="${esc(d)}" ${on?'checked':''} ${dis?'disabled':''}>${esc(d)}</label>`; }).join('') || '<span class="note">参加者を登録すると部署が出ます</span>'}</div>
-      ${m.teamMode==='rep' ? `<div class="small">代表者 <span class="cnt ${nRep!==+m.teamN?'bad':''}">${nRep} / ${+m.teamN}人</span>（${memAll.length}人中）</div>
-      <div class="reps">${memAll.map(p=>`<label><input type="checkbox" data-rep="${p.id}" ${p.rep?'checked':''}>${esc(p.name)}</label>`).join('')}</div>`
-      : `<div class="small">メンバー ${memAll.length}人のうち、合計の高い ${+m.teamN}人の合計で順位を決めます</div>`}
+      <div class="small" style="margin-bottom:4px">部署（タップでその部署の人をこのチームから外す）</div>
+      <div class="chips">${ds.map(d=>{ const st=dstat[d]||{n:0,by:{}}; const mine=st.by[t.id]||0;
+        if(!mine) return '';
+        const part=mine<st.n;
+        return `<label class="chip on" title="${part?`この部署の${st.n}人のうち${mine}人がこのチーム`:''}"><input type="checkbox" data-dept="${esc(d)}" checked>${esc(d)}${part?` ${mine}/${st.n}人`:''} ✕</label>`; }).join('')}
+        ${freeD.length? `<select data-adddept class="chip" style="padding:3px 8px"><option value="">＋ 部署を追加…</option>${freeD.map(d=>`<option>${esc(d)}</option>`).join('')}</select>` : ''}</div>
+      <div class="small">代表選手 <span class="cnt ${nRep!==+m.teamN?'bad':''}">${nRep} / ${+m.teamN}人</span>（メンバー${mem.length}人中）</div>
+      <div class="reps">${mem.map(p=>`<label><input type="checkbox" data-rep="${p.id}" ${p.rep?'checked':''}>${esc(p.name)}</label>`).join('') || '<span class="note">部署をタップしてメンバーを入れてください</span>'}</div>
     </div>`;
-  }).join('') || '<p class="note">「＋ チームを追加」でチームを作ってください。</p>';
+  }).join('') || '<p class="note">出欠表を取り込むと自動で作られます。手で作るときは「＋ チームを追加」。</p>';
   window.scrollTo(0,scrollY);
 }
 
@@ -705,7 +709,7 @@ function renderScore(force){
     ps=ps.filter(p=>{ for(let i=1;i<=g;i++) if(scoreOf(p.id,i)==null) return true; return keep.has(p.id); });
   }
   ps.sort((a,b)=>(laneNum(a)??1e9)-(laneNum(b)??1e9) || (+a.no||0)-(+b.no||0));
-  const sig = g+'|'+ps.map(p=>p.id+':'+p.lane+':'+p.name+':'+(p.rep?1:0)).join(',');
+  const sig = g+'|'+ps.map(p=>p.id+':'+p.lane+':'+p.name+':'+(p.rep?1:0)+':'+p.team).join(',');
   if(force || area.dataset.sig!==sig){
     if(!force && area.contains(act)) { /* 入力中は並びを変えない */ }
     else {
@@ -713,7 +717,7 @@ function renderScore(force){
       const groups=new Map(); ps.forEach(p=>{ const k=laneNum(p)==null?'未設定':String(laneNum(p)); if(!groups.has(k)) groups.set(k,[]); groups.get(k).push(p); });
       area.innerHTML = ps.length? [...groups].map(([l,mem])=>`<div class="lanegrp"><h3>${l==='未設定'?'レーン未設定':esc(l)+' レーン'}</h3><div class="scards">${mem.map(p=>`
         <div class="scard" data-id="${p.id}">
-          <div class="nm">${esc(p.name||'(名前なし)')}${p.rep&&S.meta.teamMode==='rep'?'<span class="repmark">団体代表</span>':''}</div>
+          <div class="nm">${esc(p.name||'(名前なし)')}${p.rep&&S.teams[p.team]?`<span class="repmark">団体代表・${esc(S.teams[p.team].name)}</span>`:''}</div>
           <div class="meta" data-meta></div>
           <div class="gs">${Array.from({length:g},(_,i)=>`<label class="g">${i+1}G<input type="number" inputmode="numeric" min="0" max="300" data-g="${i+1}" enterkeyhint="next"></label>`).join('')}
             <div class="tot">合計（ハンデ込）<b data-tot></b></div></div>
@@ -828,7 +832,7 @@ $('#evDel').onclick=async()=>{
   await put('events/'+EV, null); await put('index/'+EV, null); delete INDEX[EV];
   S=null; EV=''; localStorage.removeItem(LS_EV); render(true); toast('削除しました');
 };
-const metaMap={mName:'name',mDate:'date',mPlace:'place',mGames:'games',mHcF:'hcF',mTie:'tie',tMode:'teamMode',tN:'teamN',tHc:'teamHc'};
+const metaMap={mName:'name',mDate:'date',mPlace:'place',mGames:'games',mHcF:'hcF',mTie:'tie',tN:'teamN',tHc:'teamHc'};
 Object.entries(metaMap).forEach(([id,k])=>{
   $('#'+id).addEventListener('change', async e=>{
     if(!S) return; let v=e.target.value;
@@ -949,35 +953,73 @@ const COLS = {
   hc:/^(ハンデ|ハンディ|ﾊﾝﾃﾞ|HC|H\/C)/i, rep:/代表/, lane:/レーン/,
 };
 const PLAN_PRI=[/^出欠席予定$/, /^(出欠|出欠席|参加|出席|参加可否|出欠予定|参加予定)$/, /(出欠|参加)/];
-function deptFromSheet(n){ const m=half(n).trim().match(/^\d+[\s　._-]*(.+)$/); return (m?m[1]:String(n||'')).trim(); }
+const DASH=/^[－ー\-―‐−]$/;
+const normName = s => half(s).replace(/[\s　]/g,'');
+function deptFromSheet(n){
+  const s=String(n??'').trim();
+  if(!s || /^(sheet|シート)\s*\d*$/i.test(half(s))) return '';
+  const m=s.match(/^[0-9０-９]+[\s　._-]+(.+)$/); return (m?m[1]:s).trim(); // 「01 総務部」→「総務部」、それ以外はシート名のまま
+}
 function planOf(v){
   const s=normLabel(v);
   if(/^(〇|○|◯|o|O|◎|出|出席|参加|可|有)$/.test(s)) return 'yes';
-  if(/^(×|x|X|✕|✖|欠|欠席|不参加|不可|無|-)$/.test(s)) return 'no';
+  if(/^(×|x|X|✕|✖|欠|欠席|不参加|不可|無)$/.test(s)) return 'no';
   return s? 'other' : 'blank';
 }
-function parseTable(rows, sheetName){
+// rows: シートの2次元配列、merges: 結合セル（XLSX の !merges）
+function parseTable(rows, sheetName, merges=[]){
   const warn=[];
+  const at=(r,c)=>{ const v=rows[r]?.[c]; if(v!==''&&v!=null) return v; const m=merges.find(m=>m.s.r<=r&&r<=m.e.r&&m.s.c<=c&&c<=m.e.c); return m? (rows[m.s.r]?.[m.s.c]??'') : ''; };
   let h=-1, col={};
-  for(let r=0;r<Math.min(rows.length,20);r++){
+  for(let r=0;r<Math.min(rows.length,30);r++){
     const cells=(rows[r]||[]).map(normLabel);
     const ni=cells.findIndex(c=>COLS.name.test(c));
-    if(ni<0) continue;
-    h=r; col={name:ni};
+    const outs=cells.map((c,i)=>c==='出'?i:-1).filter(i=>i>=0);
+    // 「氏名」が無くても「出・欠」が並ぶ行は見出し（社長などのシートは氏名欄が #VALUE! になっている）
+    if(ni<0 && !(outs.length && cells.includes('欠'))) continue;
+    h=r; col={name: ni>=0? ni : 0};
     for(const k of ['dept','sex','age','birth','hc','rep','lane']){ const i=cells.findIndex(c=>COLS[k].test(c)); if(i>=0) col[k]=i; }
-    for(const re of PLAN_PRI){ const i=cells.findIndex(c=>re.test(c)&&!/当日/.test(c)); if(i>=0){ col.plan=i; break; } }
+    if(outs.length){
+      // 見出しが2段：上の段の「ボウリング」の下の「出」「欠」を使う（「懇親会」の出欠は使わない）
+      const oc=outs.find(i=>/ボウリング|ﾎﾞｳﾘﾝｸﾞ/.test(normLabel(at(r-1,i)))) ?? outs[0];
+      col.out=oc; const ac=cells.findIndex((c,i)=>i>oc && c==='欠'); if(ac>=0) col.abs=ac;
+    } else {
+      for(const re of PLAN_PRI){ const i=cells.findIndex(c=>re.test(c)&&!/当日/.test(c)); if(i>=0){ col.plan=i; break; } }
+    }
     break;
   }
-  if(h<0) return {people:[], warn:[`「${sheetName||'貼り付け'}」：見出し行（氏名）が見つからないため読み飛ばしました`]};
-  const sheetDept=deptFromSheet(sheetName), people=[];
+  if(h<0) return {people:[], warn, skipped:true};
+  // 見出しより上：「（○○で選手を3人選出して下さい）」＝チーム、日付・会場
+  let group=''; const info={};
+  for(let r=0;r<h;r++) for(const v of rows[r]||[]){
+    const s=half(String(v??'')).trim(); if(!s) continue;
+    const g=s.match(/[（(]\s*(.+?)\s*で選手を/); if(g && !group) group=g[1];
+    const d=s.match(/(\d{4})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日/); if(d && !info.date) info.date=`${d[1]}-${d[2].padStart(2,'0')}-${d[3].padStart(2,'0')}`;
+    const p=s.match(/ボウリング大会\s*[：:].*?から[\s　]*(.+)$/); if(p && !info.place) info.place=p[1].trim();
+  }
+  const sheetDept=deptFromSheet(sheetName), people=[]; let last=null;
   for(let r=h+1;r<rows.length;r++){
     const row=rows[r]||[]; const raw=row[col.name];
-    if(raw==null||typeof raw==='number') continue;
-    const name=String(raw).replace(/\s+/g,' ').trim();
-    if(!name || /^(計|合計|小計|以上|※)/.test(name) || name.length>20) continue;
+    const name=(raw==null||typeof raw==='number')? '' : String(raw).replace(/[\s　]+/g,' ').trim();
+    if(!name){
+      // 「※第一工事本部 ○○本部長・○○部で選手3人選出となります」→ すぐ上の人のチーム
+      const m=half(row.map(v=>String(v??'')).join(' ')).match(/※\s*(.+?)\s*で選手/);
+      if(m && last) last.teamHint=m[1];
+      continue;
+    }
+    const nl=normLabel(name);
+    if(/^(計|合計|小計|以上|#VALUE!|#N\/A)$/.test(nl) || /^※/.test(nl) || /提出|までに|\d/.test(nl) || nl.length>20) continue;
     const get=k=> col[k]==null? '' : row[col[k]];
+    let plan;
+    if(col.out!=null){
+      const o=normLabel(row[col.out]), a=col.abs!=null? normLabel(row[col.abs]) : '';
+      plan = (DASH.test(o)||DASH.test(a))? 'staff' : planOf(o)==='yes'? 'yes' : (planOf(a)==='yes'||planOf(o)==='no')? 'no' : 'blank';
+    } else {
+      plan = col.plan==null? 'yes' : planOf(get('plan'));
+      if(plan==='other') plan='blank';
+    }
     const sx=normLabel(get('sex'));
-    people.push({
+    last={
       name, dept:String(get('dept')||'').trim()||sheetDept,
       sex: /^(女|女性|F|f)$/.test(sx)?'女': /^(男|男性|M|m)$/.test(sx)?'男':'',
       age: col.age!=null? String(half(get('age'))).replace(/[^\d]/g,'') : undefined,
@@ -985,39 +1027,81 @@ function parseTable(rows, sheetName){
       hc: col.hc!=null? String(half(get('hc'))).replace(/[^\d.]/g,'') : undefined,
       rep: col.rep!=null? planOf(get('rep'))==='yes' : undefined,
       lane: col.lane!=null? String(half(get('lane'))).replace(/[^\d]/g,'') : undefined,
-      plan: col.plan==null? 'yes' : planOf(get('plan')),
-    });
+      plan, group, teamHint:'',
+    };
+    people.push(last);
   }
   if(!sheetDept && col.dept==null) warn.push('部署の列が無いため、部署なしで取り込みます');
-  return {people, warn, hasPlan:col.plan!=null};
+  return {people, warn, group, info};
 }
-async function importPeople(list, warns){
+// 「団体戦 選手一覧」シート：No・チーム・代表選手1〜
+function parseTeamSheet(rows){
+  for(let r=0;r<Math.min(rows.length,20);r++){
+    const cells=(rows[r]||[]).map(normLabel);
+    const ti=cells.findIndex(c=>/^チーム名?$/.test(c));
+    const ris=cells.map((c,i)=>/^代表選手?\d*$/.test(c)?i:-1).filter(i=>i>=0);
+    if(ti<0||!ris.length) continue;
+    const out=[];
+    for(let rr=r+1;rr<rows.length;rr++){
+      const row=rows[rr]||[]; const name=String(row[ti]??'').replace(/\s+/g,' ').trim();
+      if(!name){ if(out.length) break; continue; }
+      const no=ti>0? +half(row[ti-1]) : NaN;
+      out.push({no:isNaN(no)||!no? out.length+1 : no, name, reps:ris.map(i=>normName(row[i])).filter(Boolean)});
+    }
+    return out;
+  }
+  return null;
+}
+async function importPeople(list, warns, teamRows, info){
   const mode=$('#impMode').value;
   if(mode==='upd') warns=warns.filter(w=>!w.includes('部署の列')); // 更新は名前で当てるので部署は不要
-  const key=p=>(p.dept||'')+'\t'+p.name;
+  const key=p=>(p.dept||'')+'\t'+normName(p.name);
   const exist=new Map(Object.entries(S.players).map(([id,p])=>[key(p),id]));
-  const byName=new Map(); Object.entries(S.players).forEach(([id,p])=>{ byName.set(p.name, byName.has(p.name)? null : id); });
+  const byName=new Map(); Object.entries(S.players).forEach(([id,p])=>{ const n=normName(p.name); byName.set(n, byName.has(n)? null : id); });
   const seen=new Set(), up={};
-  let add=0, upd=0, toAbs=0, skip=0, notFound=0, dup=0;
+  let add=0, upd=0, toAbs=0, notFound=0, dup=0;
   const deptsIn=new Set(list.map(p=>p.dept));
-  const stat={}; list.forEach(p=>{ const s=stat[p.dept||'（部署なし）'] ||= {yes:0,no:0,blank:0,other:0}; s[p.plan]++; });
+  const stat={}; list.forEach(p=>{ const s=stat[p.dept||'（部署なし）'] ||= {yes:0,no:0,staff:0,blank:0}; s[p.plan in s? p.plan : 'blank']++; });
+
+  // 団体戦のチーム（出欠表として取り込むときだけ）
+  const teamOf={}, teamMsg=[];
+  if(mode==='att'){
+    const groups=new Map();
+    list.forEach(p=>{ const label=p.teamHint||p.group; const g=normName(label); if(!g) return;
+      if(!groups.has(g)) groups.set(g,{label,names:new Set()}); groups.get(g).names.add(normName(p.name)); });
+    const usedRows=new Set(); let i=0;
+    for(const [g,v] of groups){
+      i++;
+      const tr=(teamRows||[]).find(t=>t.reps.some(n=>v.names.has(n)));
+      if(tr) usedRows.add(tr);
+      const name=tr? tr.name : v.label, order=tr? tr.no : 100+i;
+      let id=Object.keys(S.teams).find(k=>S.teams[k].key===g) || Object.keys(S.teams).find(k=>normName(S.teams[k].name)===normName(name));
+      if(!id){ id=uid('t'); up[`teams/${id}`]={name, order, key:g}; teamMsg.push(name); }
+      else { up[`teams/${id}/key`]=g; if(!S.teams[id].order) up[`teams/${id}/order`]=order; }
+      teamOf[g]=id;
+    }
+    (teamRows||[]).filter(t=>!usedRows.has(t)).forEach(t=>warns.push(`団体戦 選手一覧の「${t.name}」に当たるシートが見つかりません（代表選手の名前を確認してください）`));
+  }
+
   let no=nextNo();
   for(const p of list){
     const k=key(p);
     if(seen.has(k)){ dup++; continue; } seen.add(k);
     let id=exist.get(k);
-    if(mode==='upd' && !id && byName.get(p.name)) id=byName.get(p.name); // 部署名の書き方が違っても名前が1人だけなら当てる
+    if(mode==='upd' && !id && byName.get(normName(p.name))) id=byName.get(normName(p.name)); // 部署の書き方が違っても同じ名前が1人だけなら当てる
     const fields={}; ['sex','age','birth','hc','rep','lane'].forEach(f=>{ if(p[f]!==undefined && p[f]!=='') fields[f]=p[f]; });
     if(mode==='upd'){
       if(!id){ notFound++; continue; }
       Object.entries(fields).forEach(([f,v])=>{ up[`players/${id}/${f}`]=v; }); upd++; continue;
     }
+    const tid=teamOf[normName(p.teamHint||p.group)];
+    if(tid) fields.team=tid;
     if(p.plan!=='yes'){
-      if(id && !S.players[id].absent){ up[`players/${id}/absent`]=true; toAbs++; } else skip++;
+      if(id && !S.players[id].absent){ up[`players/${id}/absent`]=true; toAbs++; }
       continue;
     }
     if(id){ Object.entries({...fields, dept:p.dept, absent:false}).forEach(([f,v])=>{ up[`players/${id}/${f}`]=v; }); upd++; }
-    else { id=uid('p'); up[`players/${id}`]={no:no++, name:p.name, dept:p.dept||'', sex:'', age:'', birth:'', hc:'', lane:'', rep:false, absent:false, ...fields}; add++; }
+    else { id=uid('p'); up[`players/${id}`]={no:no++, name:p.name, dept:p.dept||'', sex:'', age:'', birth:'', hc:'', lane:'', team:'', rep:false, absent:false, ...fields}; add++; }
   }
   if(mode==='att'){
     // 取り込んだ部署にいて、今回の表に名前が無い人は欠席に
@@ -1025,10 +1109,21 @@ async function importPeople(list, warns){
   }
   let msg='';
   if(mode==='att'){
-    msg += '部署別（○ / × / 空欄）\n' + Object.entries(stat).map(([d,s])=>`　${d}：${s.yes} / ${s.no} / ${s.blank+s.other}`).join('\n');
-    msg += `\n\n新しく追加 ${add}人、更新 ${upd}人、欠席にする ${toAbs}人`;
-    const bl=Object.values(stat).reduce((a,s)=>a+s.blank+s.other,0);
-    if(bl) msg+=`\n※出欠が空欄・不明の ${bl}人は取り込みません`;
+    msg += '部署別　出 / 欠 / －（幹事など）/ 未記入\n' + Object.entries(stat).map(([d,s])=>`　${d}：${s.yes} / ${s.no} / ${s.staff} / ${s.blank}`).join('\n');
+    const tot=Object.values(stat).reduce((a,s)=>a+s.yes,0);
+    msg += `\n\n参加（出）合計 ${tot}人 → 新しく追加 ${add}人、更新 ${upd}人、欠席にする ${toAbs}人`;
+    const bl=Object.values(stat).reduce((a,s)=>a+s.blank,0);
+    if(bl) msg+=`\n※未記入の ${bl}人は取り込みません`;
+    if(teamMsg.length) msg+=`\n\n団体戦のチームを ${teamMsg.length}チーム作ります`;
+    // 代表選手の人数チェック
+    const repCnt={}; list.forEach(p=>{ if(p.plan==='yes'&&p.rep){ const t=teamOf[normName(p.teamHint||p.group)]; if(t) repCnt[t]=(repCnt[t]||0)+1; } });
+    const nRep=+S.meta.teamN||3;
+    const bad=Object.entries(teamOf).map(([g,t])=>[t,repCnt[t]||0]).filter(([t,c])=>c!==nRep)
+      .map(([t,c])=>`${(up[`teams/${t}`]||S.teams[t]||{}).name}：${c}人`);
+    if(bad.length) msg+=`\n代表選手が${nRep}人でないチーム（取込後に「③ 団体戦」で直せます）\n　`+bad.join('\n　');
+    if(info && (info.date||info.place) && !S.meta.place){
+      msg+=`\n\n大会の日付・会場も出欠表から入れます（${[info.date,info.place].filter(Boolean).join('　')}）`;
+    }
   } else {
     msg += `更新 ${upd}人${notFound?`\n名簿に見つからない ${notFound}人は飛ばします`:''}`;
   }
@@ -1038,48 +1133,64 @@ async function importPeople(list, warns){
   if(!await ask(msg+'\n\nこの内容で取り込みますか？',{ok:'取り込む'})) return;
   Object.entries(up).forEach(([k,v])=>setIn(S,k,v));
   await patch(EP(), up);
+  if(mode==='att' && info && (info.date||info.place) && !S.meta.place){
+    if(info.date) S.meta.date=info.date; if(info.place) S.meta.place=info.place; await saveMeta();
+  }
   render(true); toast('取り込みました');
 }
 $('#impFile').onchange=async e=>{
   const files=[...e.target.files]; e.target.value=''; if(!files.length) return;
   try{ await loadXLSX(); }catch(err){ ask(err.message,{alert:true}); return; }
-  const all=[], warns=[];
+  const all=[], warns=[], skipped=[]; let teamRows=null, info=null;
   for(const f of files){
     try{
       const wb=XLSX.read(await f.arrayBuffer(), {type:'array', cellDates:false});
       wb.SheetNames.forEach(sn=>{
         const ws=wb.Sheets[sn]; if(!ws||!ws['!ref']) return;
-        const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:true});
-        const r=parseTable(rows, wb.SheetNames.length===1 && !/^\d/.test(half(sn).trim())? '' : sn);
-        if(!r.people.length && r.warn.length){ warns.push(`${f.name} ${r.warn[0]}`); return; }
+        const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:true,blankrows:true});
+        const r=parseTable(rows, sn, ws['!merges']||[]);
+        if(r.skipped){
+          const t=parseTeamSheet(rows);
+          if(t && t.length) teamRows=(teamRows||[]).concat(t); else skipped.push(sn);
+          return;
+        }
+        if(!info && r.info && (r.info.date||r.info.place)) info=r.info;
         r.warn.forEach(w=>warns.push(`${f.name}「${sn}」：${w}`));
         all.push(...r.people);
       });
     }catch(err){ warns.push(`${f.name}：読み込めませんでした`); }
   }
+  if(skipped.length) warns.push(`参加者の表ではないので読み飛ばしたシート：${skipped.join('、')}`);
   if(!all.length){ ask('取り込める人が見つかりませんでした。\n\n'+warns.join('\n'),{alert:true}); return; }
-  await importPeople(all, warns);
+  await importPeople(all, warns, teamRows, info);
 };
 $('#pasteGo').onclick=async()=>{
   const rows=$('#paste').value.split(/\r?\n/).filter(l=>l.trim()).map(l=>l.split('\t'));
   const r=parseTable(rows,'');
   if(!r.people.length){ ask('取り込める行がありません。見出し行（氏名 など）ごと貼り付けてください。',{alert:true}); return; }
-  await importPeople(r.people, r.warn);
+  await importPeople(r.people, r.warn, null, null);
   $('#paste').value='';
 };
 
 /* --- 団体の操作 --- */
 $('#tAdd').onclick=async()=>{
   const id=uid('t'); const order=Math.max(0,...tlist().map(t=>+t.order||0))+1;
-  S.teams[id]={name:`チーム${order}`, depts:[], order};
+  S.teams[id]={name:`チーム${order}`, order};
   await put(`${EP()}/teams/${id}`, S.teams[id]); renderTeams(true);
 };
 $('#teamArea').addEventListener('change', async e=>{
   const card=e.target.closest('.team'); if(!card) return; const tid=card.dataset.id, t=S.teams[tid];
   if(e.target.dataset.k==='name'){ t.name=e.target.value.trim(); await put(`${EP()}/teams/${tid}/name`, t.name); renderTeams(true); return; }
-  if(e.target.dataset.dept!=null){
-    const d=e.target.dataset.dept; const s=new Set(t.depts||[]); e.target.checked? s.add(d) : s.delete(d);
-    t.depts=[...s]; await put(`${EP()}/teams/${tid}/depts`, t.depts.length? t.depts : null); renderTeams(true); return;
+  if(e.target.dataset.dept!=null || e.target.dataset.adddept!=null){
+    // 部署をこのチームに入れる（チーム未定の人だけ）／外す（外すときは代表も外す）
+    const add=e.target.dataset.adddept!=null, d=add? e.target.value : e.target.dataset.dept, on=add, up={};
+    if(!d) return;
+    Object.entries(S.players).forEach(([pid,p])=>{
+      if((p.dept||'（部署なし）')!==d) return;
+      if(on && !(p.team && S.teams[p.team])){ p.team=tid; up[`players/${pid}/team`]=tid; }
+      if(!on && p.team===tid){ p.team=''; p.rep=false; up[`players/${pid}/team`]=''; up[`players/${pid}/rep`]=false; }
+    });
+    await patch(EP(), up); renderTeams(true); return;
   }
   if(e.target.dataset.rep){
     const pid=e.target.dataset.rep; S.players[pid].rep=e.target.checked;
@@ -1090,7 +1201,9 @@ $('#teamArea').addEventListener('click', async e=>{
   if(!e.target.matches('[data-tdel]')) return;
   const tid=e.target.closest('.team').dataset.id;
   if(!await ask(`「${S.teams[tid].name}」を削除しますか？（参加者やスコアは消えません）`,{ok:'削除する'})) return;
-  delete S.teams[tid]; await put(`${EP()}/teams/${tid}`, null); renderTeams(true);
+  const up={[`teams/${tid}`]:null};
+  Object.entries(S.players).forEach(([pid,p])=>{ if(p.team===tid){ p.team=''; up[`players/${pid}/team`]=''; } });
+  delete S.teams[tid]; await patch(EP(), up); renderTeams(true);
 });
 
 /* --- スコアの操作 --- */
