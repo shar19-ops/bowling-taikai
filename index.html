@@ -119,7 +119,8 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .sc.hide .v,.sc.hide .s{filter:blur(14px);opacity:.5}
 .sc.gold{background:rgba(232,180,0,.3);border-color:#ffd84d}
 .sc.team{background:rgba(255,122,26,.22);border-color:#ffb27a}
-.showsub{font-size:16px;font-weight:800;margin:20px 0 10px;opacity:.9}
+.showsub{font-size:18px;font-weight:800;margin:22px 0 10px;opacity:.95;border-left:5px solid #ffd84d;padding-left:10px}
+.sc .no{display:inline-block;min-width:26px;height:26px;line-height:26px;border-radius:50%;background:rgba(255,255,255,.25);font-size:13px;margin-right:6px;vertical-align:middle}
 /* ダイアログ */
 #dlg{position:fixed;inset:0;background:rgba(10,20,40,.45);display:none;align-items:center;justify-content:center;z-index:100}
 #dlg.on{display:flex}
@@ -151,7 +152,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
   <header>
     <div class="logo">🎳</div>
     <div>
-      <h1>ボウリング大会 集計表 <span class="app-version">v2026.11.30</span></h1>
+      <h1>ボウリング大会 集計表 <span class="app-version">v2026.12.01</span></h1>
       <div class="ev" id="evTitle">大会が選ばれていません</div>
     </div>
     <div class="sync" id="sync">この端末のみ</div>
@@ -188,20 +189,31 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
     </div>
     <div class="row" style="margin-top:12px">
       <label class="f">ゲーム数<select id="mGames"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
-      <label class="f">女性ハンデ（1ゲームあたり）<input type="number" id="mHcF" min="0" max="100" style="width:130px" placeholder="例）20"></label>
       <label class="f">同点のとき<select id="mTie"><option value="old">年齢が上の人を上位</option><option value="young">年齢が下の人を上位</option></select></label>
     </div>
+    <h3>ハンデ（自動で付ける分・1ゲームあたり）</h3>
+    <div class="row">
+      <label class="f">女性<input type="number" id="mHcF" min="0" max="100" style="width:100px"></label>
+      <label class="f">対象年齢（○歳以上）<input type="number" id="mOldAge" min="0" max="120" list="ageList" style="width:110px"></label>
+      <datalist id="ageList"><option value="55"><option value="60"><option value="65"><option value="70"></datalist>
+      <label class="f">対象年齢以上の人<input type="number" id="mHcOld" min="0" max="100" style="width:100px"></label>
+      <label class="f">両方に当てはまる人<select id="mHcStack"><option value="max">どちらか一方だけ（大きい方）</option><option value="sum">両方を足す</option></select></label>
+    </div>
     <p class="note" style="margin-top:12px">
-      ・ハンデは<b>1ゲームごとに加算</b>します（例：ハンデ20・2ゲーム → 合計に＋40）。参加者のハンデ欄が空欄で女性なら「女性ハンデ」を使います。<br>
+      ・ハンデは<b>1ゲームごとに加算</b>します（例：ハンデ10・2ゲーム → 合計に＋20）。参加者一覧のハンデ欄に数字を入れた人は、その数字を優先します。<br>
+      ・年齢は開催日の時点で数えます（生年月日か年齢が入っている人だけ対象になります）。<br>
       ・同点のときは<b>年齢</b>で順位を決めます（生年月日があれば生年月日で比べます）。年齢が分からない人は同点の中で下位になります。<br>
       ・表彰は、全ゲームの入力が済んだ人の中で決めます。
     </p>
   </div>
 
   <div class="card">
-    <h2>個人の賞（優勝・準優勝・3位のほか）</h2>
-    <div class="hint">賞の名前と順位を自由に決められます。「下から」はブービー賞などに使います（下から1位＝最下位）。<br>
-      飛び賞を一定の間隔で作るときは、下の「まとめて作る」が便利です。同じ人に2つの賞は付きません（上の行が優先）。</div>
+    <h2>個人の賞</h2>
+    <div class="hint">
+      <b>女性部門・男性部門</b>は、それぞれ 1位・2位・3位・ブービー・ブービーメーカー を自動で決めます（部門の中の順位）。<br>
+      下の表は<b>総合順位</b>（男女いっしょ）で出す賞です。飛び賞など、名前と順位を自由に決められます。<br>
+      飛び賞を一定の間隔で作るときは「まとめて作る」が便利です。</div>
+    <label class="c" style="margin-bottom:10px"><input type="checkbox" id="mNoDouble"> 同じ人に2つの賞を出さない（部門賞を優先し、飛び賞の順位の人が部門賞をもらう場合は次の順位の人へ）</label>
     <div class="tbl-wrap"><table class="prz">
       <thead><tr><th>賞の名前</th><th>数え方</th><th>順位</th><th></th></tr></thead>
       <tbody id="przBody"></tbody>
@@ -258,7 +270,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
       ・シート名を部署名にします。「ボウリング」の <b>出</b> に○の人を参加者に、<b>代表選手</b>に○の人を団体戦の代表にします（「－」の幹事などは除きます）。<br>
       ・各シートの「（○○で選手を3人選出して下さい）」と「団体戦 選手一覧」シートから、団体戦のチームも自動で作ります。<br>
       ・取り込み直すと同じ部署・氏名の人は上書きされ、欠に変わった人は欠席になります（入力済みのスコアは消えません）。<br>
-      ・出欠表に性別・年齢は無いので、女性ハンデ・同点の年齢比較には、下の「更新だけ」で名簿（氏名・性別・生年月日）を取り込むか、一覧で直接入力してください。
+      ・出欠表に性別・年齢は無いので、<b>男女別の部門賞・女性/年齢のハンデ・同点の年齢比較</b>のために、下の「更新だけ」で名簿（氏名・性別・生年月日）を取り込むか、一覧で直接入力してください。
     </div>
     <div class="row">
       <label class="f">取り込み方<select id="impMode">
@@ -279,15 +291,18 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
     <h2>レーンの割り当て</h2>
     <div class="row">
       <label class="f">開始レーン<input type="number" id="lnStart" value="1" min="1" style="width:90px"></label>
-      <label class="f">1レーンの人数<input type="number" id="lnPer" value="5" min="1" max="10" style="width:90px"></label>
-      <label class="f">並べ方<select id="lnOrder">
-        <option value="mix">部署を混ぜる</option>
-        <option value="dept">部署ごとにまとめる</option>
-        <option value="random">ランダム</option>
+      <label class="f">1レーンの人数（最大）<input type="number" id="lnPer" value="5" min="2" max="10" style="width:90px"></label>
+      <label class="f">1レーンの人数（最少）<input type="number" id="lnMin" value="4" min="1" max="10" style="width:90px"></label>
+      <label class="f">団体戦の代表選手<select id="lnRep">
+        <option value="mix">代表選手だけのレーンにまとめる（チームは混ぜる）</option>
+        <option value="team">代表選手だけのレーンにまとめる（同じチームを同じレーンに）</option>
+        <option value="none">まとめない（ほかの人と同じ）</option>
       </select></label>
       <button class="btn" id="lnGo">参加者全員に割り当てる</button>
     </div>
-    <p class="note">個別に変えたいときは下の一覧のレーン欄を直接書き換えてください。</p>
+    <p class="note">・代表選手は先頭のレーンから、そのあとに一般の人を割り当てます。一般の人は<b>部署がバラバラ・男女が混ざる</b>ように並べます（毎回少し並びが変わります）。<br>
+      ・どのレーンも「最少」の人数を下回らないように、レーン数と人数を調整します（例：最大5人・最少4人なら 4人か5人のレーンになります）。<br>
+      ・個別に変えたいときは下の一覧のレーン欄を直接書き換えてください。</p>
   </div>
 
   <div class="card">
@@ -377,11 +392,12 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 <section class="tab" id="tab-show">
   <h2 id="showTitle">結果発表</h2>
   <div class="row noprint" style="justify-content:center;margin-bottom:14px">
+    <button class="btn acc" id="showNext">▶ 次を発表</button>
     <button class="btn sub" id="showHideAll">ぜんぶ隠す</button>
     <button class="btn sub" id="showOpenAll">ぜんぶ見せる</button>
     <button class="btn sub" id="showFull">全画面</button>
   </div>
-  <p style="text-align:center;opacity:.8;margin-top:-4px">カードをタップすると名前が出ます</p>
+  <p style="text-align:center;opacity:.8;margin-top:-4px">「次を発表」で番号の順に名前が出ます（カードをタップしても出せます）</p>
   <div id="showArea"></div>
 </section>
 </main>
@@ -464,10 +480,11 @@ function setSync(s){
 
 /* ================= 状態 ================= */
 let S = null; // {meta, players, teams, scores}
+// 総合順位で出す賞（部門賞＝男女別の1〜3位・ブービー・ブービーメーカーは自動）
 const DEFAULT_PRIZES = [
-  {name:'飛び賞',side:'top',pos:10},{name:'飛び賞',side:'top',pos:20},{name:'飛び賞',side:'top',pos:30},
-  {name:'ブービー賞',side:'bottom',pos:2},{name:'ブービーメーカー賞',side:'bottom',pos:1}];
-const blankEvent = () => ({meta:{name:'',date:new Date().toISOString().slice(0,10),place:'',games:2,hcF:'',tie:'old',
+  {name:'飛び賞',side:'top',pos:10},{name:'飛び賞',side:'top',pos:20},{name:'飛び賞',side:'top',pos:30}];
+const blankEvent = () => ({meta:{name:'',date:new Date().toISOString().slice(0,10),place:'',games:2,tie:'old',
+  hcF:10, hcOld:10, oldAge:60, hcStack:'max', noDouble:true,
   teamN:3,teamHc:1,prizes:DEFAULT_PRIZES.map(p=>({...p}))}, players:{}, teams:{}, scores:{}});
 const arr = v => Array.isArray(v)? v.filter(Boolean) : v&&typeof v==='object'? Object.keys(v).sort((a,b)=>a-b).map(k=>v[k]).filter(Boolean) : [];
 function norm(e){
@@ -480,10 +497,15 @@ const G = () => Math.max(1, Math.min(4, +S.meta.games||2));
 const plist = () => Object.entries(S.players).map(([id,p])=>({id,...p})).sort((a,b)=>(+a.no||0)-(+b.no||0));
 const tlist = () => Object.entries(S.teams).map(([id,t])=>({id,...t})).sort((a,b)=>(+a.order||0)-(+b.order||0));
 function depts(){ const m=new Map(); plist().forEach(p=>{ const d=p.dept||'（部署なし）'; if(!m.has(d)) m.set(d,+p.no||0); }); return [...m.keys()]; }
+const numOr = v => (v===''||v==null||isNaN(+v))? null : +v;
+// ハンデ（1ゲームあたり）：個別に入れた数字 → なければ 女性・対象年齢以上 を自動
 function effHc(p){
-  if(p.hc!=='' && p.hc!=null && !isNaN(+p.hc)) return +p.hc;
-  if(p.sex==='女' && S.meta.hcF!=='' && S.meta.hcF!=null && !isNaN(+S.meta.hcF)) return +S.meta.hcF;
-  return 0;
+  const own=numOr(p.hc); if(own!=null) return own;
+  const m=S.meta;
+  const f = p.sex==='女'? (numOr(m.hcF)||0) : 0;
+  const age=ageInfo(p).age, lim=numOr(m.oldAge);
+  const o = (age!=null && lim!=null && age>=lim)? (numOr(m.hcOld)||0) : 0;
+  return m.hcStack==='sum'? f+o : Math.max(f,o);
 }
 function scoreOf(pid,g){ const v=S.scores?.[pid]?.['g'+g]; return (v===''||v==null||isNaN(+v))? null : +v; }
 
@@ -532,18 +554,34 @@ function compute(){
   const done = rows.filter(r=>r.done), N=done.length;
   const allDone = rows.length>0 && N===rows.length;
 
-  // 個人の賞
+  done.forEach((r,i)=>r.idx=i);
+  // 男女別の部門順位
+  const div={F:done.filter(r=>r.sex==='女'), M:done.filter(r=>r.sex==='男')};
+  Object.entries(div).forEach(([g,l])=>l.forEach((r,i)=>{ const p=l[i-1]; r.divRank=(p && p.total===r.total && tieCmp(p,r)===0)? p.divRank : i+1; r.div=g; }));
+  const noSex = rows.filter(r=>r.sex!=='女'&&r.sex!=='男').length;
+
+  // 部門賞（優先）：1位・2位・3位・ブービー・ブービーメーカー
   const taken=new Set(), prizes=[];
-  [['優勝',0],['準優勝',1],['3位',2]].forEach(([k,i])=>{ if(done[i]){ prizes.push({kind:k,who:done[i],idx:i,main:true,gold:i===0}); taken.add(i);} });
+  const DIV={F:'女性部門',M:'男性部門'};
+  for(const g of ['F','M']){
+    const l=div[g], n=l.length;
+    [['1位',0],['2位',1],['3位',2],['ブービー賞',n-2],['ブービーメーカー賞',n-1]].forEach(([k,i],o)=>{
+      if(i<0||i>=n) return; const w=l[i]; if(prizes.some(p=>p.sec===g&&p.who.id===w.id)) return; // 人数が少ないときの重なり
+      prizes.push({sec:g, secName:DIV[g], kind:k, who:w, order:o, gold:o===0}); taken.add(w.id);
+    });
+  }
+  // 総合の賞（飛び賞など）
+  const noDouble = S.meta.noDouble!==false;
   S.meta.prizes.forEach(pz=>{
     const pos=+pz.pos; if(!pos||pos<1) return;
-    const idx = pz.side==='bottom'? N-pos : pos-1;
-    if(idx<0||idx>=N||taken.has(idx)) return;
-    taken.add(idx);
-    const label = pz.side==='bottom' ? (pz.name||'賞') : `${pz.name||'賞'}（${pos}位）`;
-    prizes.push({kind:label, who:done[idx], idx});
+    const down = pz.side!=='bottom';
+    let idx = down? pos-1 : N-pos;
+    if(noDouble) while(idx>=0 && idx<N && taken.has(done[idx].id)) idx += down? 1 : -1; // 次の順位へ
+    if(idx<0||idx>=N) return;
+    taken.add(done[idx].id);
+    const label = down ? `${pz.name||'賞'}（${pos}位）` : (pz.name||'賞');
+    prizes.push({sec:'T', secName:'総合', kind:label, who:done[idx], idx, moved: down? idx!==pos-1 : idx!==N-pos});
   });
-  prizes.sort((a,b)=>a.idx-b.idx);
 
   // 団体
   const hcOn = +S.meta.teamHc!==0, nRep=Math.max(1,+S.meta.teamN||1);
@@ -559,7 +597,14 @@ function compute(){
   });
   teams.sort((a,b)=>b.score-a.score);
   teams.forEach((t,i)=>{ t.rank=(i>0&&teams[i-1].score===t.score)? teams[i-1].rank : i+1; });
-  return {rows, done, N, prizes, teams, allDone, pt};
+  // 発表の順番：総合の飛び賞（順位の低い順）→ 女性部門 → 男性部門（ブービーメーカー→ブービー→3位→2位→1位）→ 団体（3位→2位→1位）
+  const announce = [
+    ...prizes.filter(p=>p.sec==='T').sort((a,b)=>b.idx-a.idx),
+    ...prizes.filter(p=>p.sec==='F').sort((a,b)=>b.order-a.order),
+    ...prizes.filter(p=>p.sec==='M').sort((a,b)=>b.order-a.order),
+    ...teams.filter(t=>t.rank<=3&&t.reps.length).slice().sort((a,b)=>b.rank-a.rank).map(t=>({sec:'D', secName:'団体戦', kind:`${t.rank}位`, team:t, gold:t.rank===1})),
+  ];
+  return {rows, done, N, prizes, teams, allDone, pt, announce, div, noSex};
 }
 
 /* ================= 描画 ================= */
@@ -590,6 +635,8 @@ function renderSetup(){
   const m=S.meta;
   keepVal($('#mName'),m.name); keepVal($('#mDate'),m.date); keepVal($('#mPlace'),m.place); keepVal($('#mGames'),G());
   keepVal($('#mHcF'),m.hcF); keepVal($('#mTie'),m.tie);
+  keepVal($('#mOldAge'),m.oldAge); keepVal($('#mHcOld'),m.hcOld); keepVal($('#mHcStack'),m.hcStack||'max');
+  $('#mNoDouble').checked = m.noDouble!==false;
   const pzSig=JSON.stringify(m.prizes);
   if(!$('#przBody').contains(document.activeElement) && $('#przBody').dataset.sig!==pzSig){
     $('#przBody').dataset.sig=pzSig;
@@ -597,7 +644,7 @@ function renderSetup(){
       <td><input type="text" data-k="name" value="${esc(p.name)}"></td>
       <td><select data-k="side"><option value="top"${p.side!=='bottom'?' selected':''}>上から</option><option value="bottom"${p.side==='bottom'?' selected':''}>下から</option></select></td>
       <td><input type="number" min="1" data-k="pos" value="${esc(p.pos)}"> 位</td>
-      <td><button class="btn warn sm" data-del>削除</button></td></tr>`).join('') || '<tr><td colspan="4" class="note">（優勝・準優勝・3位のみ）</td></tr>';
+      <td><button class="btn warn sm" data-del>削除</button></td></tr>`).join('') || '<tr><td colspan="4" class="note">（総合の賞なし・部門賞だけ）</td></tr>';
   }
 }
 
@@ -747,15 +794,22 @@ function renderResult(){
   $('#provTag').innerHTML = R.allDone? '' : '<span class="prov">暫定（入力途中）</span>';
   $('#prTitle').textContent = `${S.meta.name||'ボウリング大会'}　成績表`;
   $('#prSub').textContent = [S.meta.date, S.meta.place, `${g}ゲーム`, `参加${R.rows.length}人`, R.allDone?'':'※暫定'].filter(Boolean).join('　');
-  const pz = R.prizes.map(p=>`<div class="prize"><div class="k">${p.gold?'🏆 ':''}${esc(p.kind)}</div><div class="v">${esc(p.who.name)}</div><div class="s">${esc(p.who.dept||'')}　${p.who.total}点</div></div>`)
-    .concat(R.teams.filter(t=>t.rank<=3 && t.reps.length).map(t=>`<div class="prize"><div class="k">🚩 団体 ${t.rank}位</div><div class="v">${esc(t.name)}</div><div class="s">${t.score}点</div></div>`));
-  $('#prizeList').innerHTML = pz.join('') || '<p class="note">スコアが入ると表示されます。</p>';
+  // 表彰（発表する順番どおりに、区分ごと）
+  let html='', sec='';
+  R.announce.forEach(a=>{
+    if(a.sec!==sec){ if(sec) html+='</div>'; sec=a.sec; html+=`<h3 style="grid-column:1/-1">${esc(a.secName)}${a.sec==='T'?'（飛び賞など）':''}</h3><div class="prizes" style="grid-column:1/-1">`; }
+    if(a.team) html+=`<div class="prize"><div class="k">🚩 団体 ${esc(a.kind)}</div><div class="v">${esc(a.team.name)}</div><div class="s">${a.team.score}点</div></div>`;
+    else html+=`<div class="prize"><div class="k">${a.gold?'🏆 ':''}${a.sec==='T'?'':esc(a.secName)+' '}${esc(a.kind)}</div><div class="v">${esc(a.who.name)}</div><div class="s">${esc(a.who.dept||'')}　${a.who.total}点${a.sec==='T'?`（総合${a.who.rank}位）`:''}${a.moved?'　※繰り下げ':''}</div></div>`;
+  });
+  if(sec) html+='</div>';
+  if(R.noSex) html=`<div class="warnbox" style="grid-column:1/-1">性別が入っていない人が ${R.noSex}人います（男女別の部門賞・女性ハンデの対象外になります）。「② 参加者」で性別を入れてください。</div>`+html;
+  $('#prizeList').innerHTML = html || '<p class="note">スコアが入ると表示されます。</p>';
   $('#teamBody').innerHTML = R.teams.map(t=>`<tr class="${t.rank<=3?'r'+t.rank:''}"><td class="rk">${t.rank<=3?`<span class="medal m${t.rank}">${t.rank}</span>`:t.rank}</td>
     <td><b>${esc(t.name)}</b>${t.done?'':'<span class="inc">　入力中</span>'}<div class="small">${(t.depts||[]).map(esc).join('・')}</div>${t.warn?`<div class="small" style="color:var(--ng)">${esc(t.warn)}</div>`:''}</td>
     <td class="small">${t.reps.map(r=>`${esc(r.name)}(${r.done?R.pt(r):'—'})`).join('、')}</td><td class="num"><b>${t.score}</b></td></tr>`).join('') || '<tr><td colspan="4" class="note">「③ 団体戦」でチームを作ってください。</td></tr>';
-  $('#indHead').innerHTML = `<tr><th class="rk">順位</th><th>氏名</th><th>部署</th><th class="num">年齢</th>${Array.from({length:g},(_,i)=>`<th class="num">${i+1}G</th>`).join('')}<th class="num">スクラッチ</th><th class="num">ハンデ</th><th class="num">合計</th></tr>`;
-  const tag={}; R.prizes.forEach(p=>{ if(!p.main) tag[p.who.id]=p.kind.replace(/（.*）/,''); });
-  $('#indBody').innerHTML = R.rows.map(r=>`<tr class="${r.done&&r.rank<=3?'r'+r.rank:''}"><td class="rk">${!r.done?'<span class="inc">—</span>':r.rank<=3?`<span class="medal m${r.rank}">${r.rank}</span>`:r.rank}</td><td><b>${esc(r.name)}</b>${tag[r.id]?`<span class="tag">${esc(tag[r.id])}</span>`:''}${r.done?'':'<span class="inc">　入力中</span>'}</td><td>${esc(r.dept||'')}</td><td class="num">${r.age??''}</td>${r.gs.map(s=>`<td class="num">${s??''}</td>`).join('')}<td class="num">${r.scratch}</td><td class="num">${r.hc*r.entered}</td><td class="num"><b>${r.total}</b></td></tr>`).join('') || `<tr><td colspan="${g+7}" class="note">参加者がいません。</td></tr>`;
+  $('#indHead').innerHTML = `<tr><th class="rk">総合</th><th class="num">部門</th><th>氏名</th><th>部署</th><th>性別</th><th class="num">年齢</th>${Array.from({length:g},(_,i)=>`<th class="num">${i+1}G</th>`).join('')}<th class="num">スクラッチ</th><th class="num">ハンデ</th><th class="num">合計</th></tr>`;
+  const tag={}; R.prizes.forEach(p=>{ tag[p.who.id]=(p.sec==='T'? p.kind.replace(/（.*）/,'') : `${p.sec==='F'?'女性':'男性'}${p.kind}`); });
+  $('#indBody').innerHTML = R.rows.map(r=>`<tr class="${r.done&&r.divRank<=3?'r'+r.divRank:''}"><td class="rk">${!r.done?'<span class="inc">—</span>':r.rank}</td><td class="num">${r.done&&r.div?`${r.div==='F'?'女':'男'}${r.divRank}`:''}</td><td><b>${esc(r.name)}</b>${tag[r.id]?`<span class="tag">${esc(tag[r.id])}</span>`:''}${r.done?'':'<span class="inc">　入力中</span>'}</td><td>${esc(r.dept||'')}</td><td>${esc(r.sex||'')}</td><td class="num">${r.age??''}</td>${r.gs.map(s=>`<td class="num">${s??''}</td>`).join('')}<td class="num">${r.scratch}</td><td class="num">${r.hc*r.entered}</td><td class="num"><b>${r.total}</b></td></tr>`).join('') || `<tr><td colspan="${g+9}" class="note">参加者がいません。</td></tr>`;
 }
 
 /* --- 結果発表 --- */
@@ -764,10 +818,18 @@ function renderShow(){
   const R=compute();
   $('#showTitle').textContent = `🎳 ${S.meta.name||'ボウリング大会'}　結果発表${R.allDone?'':'（暫定）'}`;
   const card=(key,k,v,s,cls='')=>`<div class="sc ${cls} ${OPEN.has(key)?'':'hide'}" data-key="${esc(key)}"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
-  const others=R.prizes.filter(p=>!p.main).sort((a,b)=>b.idx-a.idx), mains=R.prizes.filter(p=>p.main).sort((a,b)=>b.idx-a.idx);
-  const ind=others.concat(mains).map(p=>card('i:'+p.kind, (p.gold?'🏆 ':'')+esc(p.kind), esc(p.who.name), `${esc(p.who.dept||'')}　${p.who.total}点`, p.gold?'gold':''));
-  const tm=R.teams.filter(t=>t.rank<=3&&t.reps.length).slice().reverse().map(t=>card('t:'+t.id, `🚩 団体 ${t.rank}位`, esc(t.name), `${t.score}点`, 'team'));
-  $('#showArea').innerHTML = (tm.length?`<div class="showsub">団体戦</div><div class="showgrid">${tm.join('')}</div>`:'') + `<div class="showsub">個人戦</div><div class="showgrid">${ind.join('')||'<p>スコアが入ると表示されます。</p>'}</div>`;
+  // 発表の順番どおりに並べる（左上から右へ、区分ごと）
+  let html='', sec='', n=0;
+  const TITLE={T:'総合　飛び賞', F:'女性部門', M:'男性部門', D:'団体戦'};
+  R.announce.forEach(a=>{
+    if(a.sec!==sec){ if(sec) html+='</div>'; sec=a.sec; html+=`<div class="showsub">${TITLE[a.sec]}</div><div class="showgrid">`; }
+    n++;
+    html += a.team
+      ? card(`D:${a.kind}`, `<span class="no">${n}</span>🚩 団体 ${esc(a.kind)}`, esc(a.team.name), `${a.team.score}点`, 'team'+(a.gold?' gold':''))
+      : card(`${a.sec}:${a.kind}`, `<span class="no">${n}</span>${a.gold?'🏆 ':''}${a.sec==='T'?'':esc(a.secName)+' '}${esc(a.kind)}`, esc(a.who.name), `${esc(a.who.dept||'')}　${a.who.total}点`, a.gold?'gold':'');
+  });
+  if(sec) html+='</div>';
+  $('#showArea').innerHTML = html || '<p>スコアが入ると表示されます。</p>';
 }
 
 /* ================= 同期（Firebase のストリーミング） ================= */
@@ -832,10 +894,11 @@ $('#evDel').onclick=async()=>{
   await put('events/'+EV, null); await put('index/'+EV, null); delete INDEX[EV];
   S=null; EV=''; localStorage.removeItem(LS_EV); render(true); toast('削除しました');
 };
-const metaMap={mName:'name',mDate:'date',mPlace:'place',mGames:'games',mHcF:'hcF',mTie:'tie',tN:'teamN',tHc:'teamHc'};
+const metaMap={mName:'name',mDate:'date',mPlace:'place',mGames:'games',mHcF:'hcF',mTie:'tie',tN:'teamN',tHc:'teamHc',
+  mOldAge:'oldAge',mHcOld:'hcOld',mHcStack:'hcStack',mNoDouble:'noDouble'};
 Object.entries(metaMap).forEach(([id,k])=>{
   $('#'+id).addEventListener('change', async e=>{
-    if(!S) return; let v=e.target.value;
+    if(!S) return; let v= e.target.type==='checkbox'? e.target.checked : e.target.value;
     if(['games','teamN','teamHc'].includes(k)) v=+v;
     S.meta[k]=v; await saveMeta(); render(true); toast('保存しました');
   });
@@ -922,23 +985,57 @@ $('#pBody').addEventListener('click', async e=>{
   await patch(EP(), {[`players/${id}`]:null, [`scores/${id}`]:null}); renderPlayers(true);
 });
 // レーン割り当て
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+// n人を 1レーン max人まで・min人以上 になるように分けたときの各レーンの人数
+function laneSizes(n, max, min){
+  if(n<=0) return [];
+  let L=Math.ceil(n/max);
+  while(L>1 && Math.floor(n/L)<min) L--;
+  const base=Math.floor(n/L), rem=n%L;
+  return Array.from({length:L},(_,i)=>base+(i<rem?1:0));
+}
+// 同じグループ（部署やチーム）・女性が1つのレーンに固まらないように1人ずつ空いているレーンへ入れる
+function spread(list, sizes, groupOf){
+  const lanes=sizes.map(()=>({ps:[], g:{}, f:0}));
+  const women=shuffle(list.filter(p=>p.sex==='女')), others=shuffle(list.filter(p=>p.sex!=='女'));
+  for(const p of [...women, ...others]){
+    const gk=groupOf(p), isF=p.sex==='女';
+    let best=-1, bestScore=Infinity;
+    lanes.forEach((l,i)=>{
+      if(l.ps.length>=sizes[i]) return;
+      const sc=(l.g[gk]||0)*1000 + (isF? l.f*100 : 0) + l.ps.length*10 + Math.random();
+      if(sc<bestScore){ bestScore=sc; best=i; }
+    });
+    const l=lanes[best]; l.ps.push(p); l.g[gk]=(l.g[gk]||0)+1; if(isF) l.f++;
+  }
+  return lanes.map(l=>l.ps);
+}
 $('#lnGo').onclick=async()=>{
-  const st=+$('#lnStart').value||1, per=+$('#lnPer').value||5, ord=$('#lnOrder').value;
-  let ps=plist().filter(p=>!p.absent);
+  const st=+$('#lnStart').value||1, max=Math.max(2,+$('#lnPer').value||5), min=Math.min(max,Math.max(1,+$('#lnMin').value||4)), repMode=$('#lnRep').value;
+  const ps=plist().filter(p=>!p.absent);
   if(!ps.length) return;
   const hasLane=ps.some(p=>String(p.lane||'').trim());
-  if(ord==='random'){ for(let i=ps.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [ps[i],ps[j]]=[ps[j],ps[i]]; } }
-  else if(ord==='mix'){
-    const g=new Map(); ps.forEach(p=>{ const d=p.dept||''; if(!g.has(d)) g.set(d,[]); g.get(d).push(p); });
-    // 各部署から1人ずつ順番に取り出して並べる → 同じレーンに同じ部署が固まりにくい
-    const lists=[...g.values()].sort((a,b)=>b.length-a.length), out=[];
-    while(lists.some(l=>l.length)) lists.forEach(l=>{ if(l.length) out.push(l.shift()); });
-    ps=out;
-  }
-  const lanes=Math.ceil(ps.length/per);
-  if(!await ask(`${ps.length}人を ${st}〜${st+lanes-1} レーン（${lanes}レーン・1レーン最大${per}人）に割り当てます。${hasLane?'\n今のレーンはすべて書き換わります。':''}`)) return;
+  const isRep=p=>repMode!=='none' && p.rep && p.team && S.teams[p.team];
+  const reps=ps.filter(isRep), gen=ps.filter(p=>!isRep(p));
+  let repLanes=[];
+  const rs=laneSizes(reps.length,max,min);
+  if(repMode==='team'){
+    // チームの順に並べて詰める（同じチームの代表選手ができるだけ同じレーンに）
+    const ord=reps.slice().sort((a,b)=>(+S.teams[a.team].order||0)-(+S.teams[b.team].order||0));
+    let k=0; repLanes=rs.map(n=>ord.slice(k,k+=n));
+  } else repLanes=spread(reps, rs, p=>p.team);
+  const genLanes=spread(gen, laneSizes(gen.length,max,min), p=>p.dept||'');
+  const all=[...repLanes, ...genLanes];
+  const desc=(ls,from)=>{ if(!ls.length) return ''; const c={}; ls.forEach(l=>c[l.length]=(c[l.length]||0)+1);
+    return `${from}〜${from+ls.length-1}レーン（${Object.entries(c).sort((a,b)=>b[0]-a[0]).map(([n,k])=>`${n}人×${k}`).join('・')}）`; };
+  let msg='';
+  if(repLanes.length) msg+=`団体戦の代表選手 ${reps.length}人 → ${desc(repLanes,st)}\n`;
+  msg+=`${repLanes.length?'ほかの人':'参加者'} ${gen.length}人 → ${desc(genLanes,st+repLanes.length)}`;
+  const small=all.filter(l=>l.length<min).length;
+  if(small) msg+=`\n※人数が少ないため、${min}人未満のレーンが${small}つあります`;
+  if(!await ask(`${msg}${hasLane?'\n\n今のレーンはすべて書き換わります。':''}`)) return;
   const up={};
-  ps.forEach((p,i)=>{ const ln=String(st+Math.floor(i/per)); S.players[p.id].lane=ln; up[`players/${p.id}/lane`]=ln; });
+  all.forEach((l,i)=>l.forEach(p=>{ const ln=String(st+i); S.players[p.id].lane=ln; up[`players/${p.id}/lane`]=ln; }));
   await patch(EP(), up); renderPlayers(true); toast('レーンを割り当てました');
 };
 
@@ -1228,6 +1325,11 @@ $('#scoreArea').addEventListener('keydown', e=>{
 /* --- 成績・発表 --- */
 $('#printBtn').onclick=()=>window.print();
 $('#showArea').onclick=e=>{ const c=e.target.closest('.sc'); if(!c) return; const k=c.dataset.key; OPEN.has(k)?OPEN.delete(k):OPEN.add(k); c.classList.toggle('hide'); };
+$('#showNext').onclick=()=>{
+  const c=$$('#showArea .sc.hide')[0];
+  if(!c){ toast('すべて発表しました'); return; }
+  OPEN.add(c.dataset.key); c.classList.remove('hide'); c.scrollIntoView({behavior:'smooth', block:'center'});
+};
 $('#showHideAll').onclick=()=>{ OPEN.clear(); renderShow(); };
 $('#showOpenAll').onclick=()=>{ $$('.sc').forEach(c=>OPEN.add(c.dataset.key)); renderShow(); };
 $('#showFull').onclick=()=>{ const el=$('#tab-show'); try{ document.fullscreenElement? document.exitFullscreen() : el.requestFullscreen?.(); }catch(e){} };
