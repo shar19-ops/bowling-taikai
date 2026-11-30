@@ -130,6 +130,45 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1d2433;color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:120}
 #toast.on{opacity:.95}
 .printonly{display:none}
+/* ===== 掲示用ポスター（A3） ===== */
+#posterView{position:fixed;inset:0;background:#5b6272;z-index:90;overflow:auto;display:none}
+#posterView.on{display:block}
+#posterView .pbar{position:sticky;top:0;z-index:2;display:flex;gap:8px;align-items:center;padding:10px 14px;background:#1d2433;color:#fff}
+#posterView .pbar .t{font-weight:800;margin-right:auto}
+#posterPages{padding:12px 0}
+.pg{--c1:#ff7a1a;--c2:#ff4f8b;--c3:#ffd23f;--row:#fff4dc;--ink:#2b2140;
+  width:297mm;height:419mm;box-sizing:border-box;margin:0 auto 12mm;background:#fffdf6;position:relative;overflow:hidden;
+  padding:9mm 8mm 8mm;display:flex;flex-direction:column;color:var(--ink);box-shadow:0 4px 18px rgba(0,0,0,.35);
+  font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Meiryo",sans-serif;
+  background-image:radial-gradient(circle at 8% 96%, color-mix(in srgb,var(--c3) 35%,transparent) 0 18mm, transparent 18.5mm),
+    radial-gradient(circle at 96% 99%, color-mix(in srgb,var(--c2) 22%,transparent) 0 26mm, transparent 26.5mm)}
+.pg.F{--c1:#ff5fa2;--c2:#a35bff;--c3:#ffb3d9;--row:#fff0f7}
+.pg.M{--c1:#2f7bff;--c2:#16b8a6;--c3:#9fe3ff;--row:#eef6ff}
+.pg .hd{position:relative;border-radius:9mm;padding:6mm 10mm 6mm 34mm;color:#fff;
+  background:linear-gradient(115deg,var(--c1),var(--c2));box-shadow:0 2mm 0 rgba(0,0,0,.12);overflow:hidden}
+.pg .hd::before{content:"";position:absolute;right:-12mm;top:-14mm;width:48mm;height:48mm;border-radius:50%;background:rgba(255,255,255,.18)}
+.pg .hd::after{content:"";position:absolute;right:30mm;bottom:-16mm;width:30mm;height:30mm;border-radius:50%;background:rgba(255,255,255,.14)}
+.pg .hd .pin{position:absolute;left:8mm;top:50%;transform:translateY(-50%) rotate(-12deg);font-size:46pt;line-height:1;
+  background:#fff;border-radius:50%;width:22mm;height:22mm;display:flex;align-items:center;justify-content:center;font-size:30pt;box-shadow:0 1.5mm 0 rgba(0,0,0,.15)}
+.pg .hd h1{margin:0;font-size:34pt;font-weight:800;letter-spacing:.06em;text-shadow:0 1mm 0 rgba(0,0,0,.18)}
+.pg .hd .ev{font-size:14pt;font-weight:700;opacity:.95}
+.pg .hd .sub{font-size:11pt;opacity:.9;margin-top:1mm}
+.pg .hd .pgno{position:absolute;right:10mm;bottom:5mm;font-size:12pt;font-weight:800;background:rgba(255,255,255,.25);border-radius:99px;padding:1mm 4mm}
+.pg .prov{position:absolute;right:10mm;top:5mm;background:#fff;color:#d23b3b;font-weight:800;border-radius:99px;padding:1mm 5mm;font-size:12pt}
+.pg .cols{display:flex;gap:6mm;flex:1;margin-top:5mm;min-height:0}
+.pg table{width:50%;border-collapse:separate;border-spacing:0 .9mm;table-layout:fixed;align-self:flex-start}
+.pg th{font-size:9.5pt;color:#fff;background:var(--c1);padding:1.4mm 1.5mm;text-align:center;font-weight:800}
+.pg th:first-child{border-radius:3mm 0 0 3mm}.pg th:last-child{border-radius:0 3mm 3mm 0}
+.pg td{height:var(--rh);padding:0 1.5mm;font-size:var(--fs);background:var(--row);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;font-variant-numeric:tabular-nums}
+.pg tr:nth-child(even) td{background:#fff}
+.pg td:first-child{border-radius:3mm 0 0 3mm}.pg td:last-child{border-radius:0 3mm 3mm 0}
+.pg td.nm{text-align:left;font-weight:800}
+.pg td.dp{text-align:left;font-size:calc(var(--fs) * .78);color:#5b5470}
+.pg td.tt{font-weight:800;font-size:calc(var(--fs) * 1.12);color:var(--c1)}
+.pg .rk{display:inline-block;min-width:8mm;height:6.4mm;line-height:6.4mm;border-radius:99px;font-weight:800;font-size:calc(var(--fs) * .95)}
+.pg .rk.g1{background:#ffcc00;color:#5a3b00}.pg .rk.g2{background:#c9d1dc;color:#2b3340}.pg .rk.g3{background:#e8a36a;color:#4a2508}
+.pg .tg{display:inline-block;font-size:7.5pt;font-weight:800;color:#fff;background:var(--c2);border-radius:99px;padding:0 2mm;margin-left:1.5mm;vertical-align:middle}
+.pg .ft{display:flex;justify-content:space-between;font-size:9pt;color:#8a8399;margin-top:2mm}
 @media print{
   @page{size:A4 portrait;margin:10mm}
   html,body{background:#fff!important;font-size:10pt}
@@ -144,6 +183,14 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
   .tbl-wrap{overflow:visible}
   .printonly{display:block}
   .r1,.r2,.r3,.medal,.tag,th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  /* 掲示用ポスターを印刷するとき */
+  body.poster-print main{display:none!important}
+  body.poster-print #posterView{display:block!important;position:static;background:none;overflow:visible}
+  body.poster-print #posterView .pbar{display:none}
+  body.poster-print #posterPages{padding:0;zoom:1!important}
+  body.poster-print .pg{margin:0;box-shadow:none;break-after:page;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body.poster-print .pg *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body.poster-print .pg:last-child{break-after:auto}
 }
 </style>
 </head>
@@ -152,7 +199,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
   <header>
     <div class="logo">🎳</div>
     <div>
-      <h1>ボウリング大会 集計表 <span class="app-version">v2026.12.01</span></h1>
+      <h1>ボウリング大会 集計表 <span class="app-version">v2026.12.01.2</span></h1>
       <div class="ev" id="evTitle">大会が選ばれていません</div>
     </div>
     <div class="sync" id="sync">この端末のみ</div>
@@ -365,8 +412,18 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
     <div style="font-size:9pt;margin-bottom:4mm" id="prSub"></div>
   </div>
   <div class="row noprint" style="margin-bottom:12px">
-    <button class="btn" id="printBtn">🖨 印刷（A4）</button>
+    <button class="btn" id="printBtn">🖨 成績表を印刷（A4）</button>
     <span class="note" id="progress"></span>
+  </div>
+  <div class="card noprint">
+    <h2>掲示用（A3・カラー）</h2>
+    <div class="row">
+      <button class="btn acc" data-poster="all">📋 総合成績</button>
+      <button class="btn acc" data-poster="F" style="background:#ff5fa2">📋 女性部門</button>
+      <button class="btn acc" data-poster="M" style="background:#2f7bff">📋 男性部門</button>
+    </div>
+    <p class="note" style="margin-top:8px">押すと見本が出ます。見本の「印刷」で、用紙を <b>A3・縦</b>、<b>背景のグラフィック</b>をオンにして印刷してください（PDFに保存もできます）。<br>
+      部門別にはブービー賞・ブービーメーカー賞の人は載せません。全ゲームの入力が済んだ人だけ載せます。</p>
   </div>
   <div class="card" id="prizeCard">
     <h2>表彰 <span id="provTag"></span></h2>
@@ -402,6 +459,9 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 </section>
 </main>
 
+<div id="posterView"><div class="pbar"><span class="t" id="posterTitle">掲示用</span>
+  <button class="btn acc" id="posterPrint">🖨 印刷（A3）</button><button class="btn sub" id="posterClose">✕ 閉じる</button></div>
+  <div id="posterPages"></div></div>
 <div id="dlg"><div class="box"><div class="msg" id="dlgMsg"></div><input type="text" id="dlgIn" style="width:100%;margin-bottom:12px;display:none"><div class="bs"><button class="btn sub" id="dlgNo">やめる</button><button class="btn" id="dlgYes">OK</button></div></div></div>
 <div id="toast"></div>
 
@@ -832,6 +892,70 @@ function renderShow(){
   $('#showArea').innerHTML = html || '<p>スコアが入ると表示されます。</p>';
 }
 
+/* --- 掲示用ポスター（A3） --- */
+let POSTER='';
+function buildPoster(kind){
+  const R=compute(), g=G();
+  let list, title;
+  if(kind==='all'){ list=R.done.map(r=>({r, rank:r.rank})); title='総合成績'; }
+  else {
+    // 部門別：ブービー・ブービーメーカーの人は載せない
+    const ex=new Set(R.prizes.filter(p=>p.sec===kind && /ブービー/.test(p.kind)).map(p=>p.who.id));
+    list=(R.div[kind]||[]).filter(r=>!ex.has(r.id)).map(r=>({r, rank:r.divRank}));
+    title= kind==='F'? '女性部門 成績' : '男性部門 成績';
+  }
+  const tag={};
+  if(kind==='all') R.prizes.forEach(p=>{ tag[p.who.id]= p.sec==='T'? p.kind.replace(/（.*）/,'') : (/ブービー/.test(p.kind)? '' : `${p.sec==='F'?'女性':'男性'}${p.kind}`); });
+  const PER_COL=45;
+  const pages=Math.max(1, Math.ceil(list.length/(PER_COL*2)));
+  const per=Math.max(1, Math.ceil(list.length/pages/2));          // 1列の行数（ページ間で均等に）
+  const rh=Math.min(11, 333/per - 0.9);                             // 行の高さ(mm)
+  const fs=Math.max(2.6, Math.min(4.6, rh*0.5));                    // 文字の大きさ(mm)
+  const wG=8, wHc=8, wTot=12, wRk=10, rest=100-wRk-wTot-wHc-wG*g;
+  const widths=[wRk, rest*0.58, rest*0.42, ...Array(g).fill(wG), wHc, wTot];
+  const cg='<colgroup>'+widths.map(w=>`<col style="width:${w.toFixed(1)}%">`).join('')+'</colgroup>';
+  const th=`<tr><th>順位</th><th>氏名</th><th>部署</th>${Array.from({length:g},(_,i)=>`<th>${i+1}G</th>`).join('')}<th>HC</th><th>合計</th></tr>`;
+  const row=({r,rank})=>`<tr><td><span class="rk ${rank<=3?'g'+rank:''}">${rank}</span></td><td class="nm">${esc(r.name)}${tag[r.id]?`<span class="tg">${esc(tag[r.id])}</span>`:''}</td><td class="dp">${esc(r.dept||'')}</td>${r.gs.map(s=>`<td>${s??''}</td>`).join('')}<td>${r.hc*r.entered||''}</td><td class="tt">${r.total}</td></tr>`;
+  const tbl=rs=> rs.length? `<table>${cg}<thead>${th}</thead><tbody>${rs.map(row).join('')}</tbody></table>` : '<table></table>';
+  const sub=[S.meta.date?S.meta.date.replace(/-/g,'/'):'', S.meta.place, `${g}ゲーム`, `${list.length}人`].filter(Boolean).join('　');
+  const now=new Date(), stamp=`${now.getFullYear()}/${now.getMonth()+1}/${now.getDate()} ${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')}`;
+  let html='';
+  for(let p=0;p<pages;p++){
+    const chunk=list.slice(p*per*2,(p+1)*per*2);
+    html+=`<div class="pg ${kind==='all'?'':kind}" style="--rh:${rh.toFixed(2)}mm;--fs:${fs.toFixed(2)}mm">
+      <div class="hd"><div class="pin">🎳</div>
+        <div class="ev">${esc(S.meta.name||'ボウリング大会')}</div>
+        <h1>${title}</h1>
+        <div class="sub">${esc(sub)}</div>
+        ${pages>1?`<div class="pgno">${p+1} / ${pages}</div>`:''}
+        ${R.allDone?'':'<div class="prov">暫定</div>'}
+      </div>
+      <div class="cols">${tbl(chunk.slice(0,per))}${tbl(chunk.slice(per))}</div>
+      <div class="ft"><span>合計はハンデ（HC）込み・同点は${S.meta.tie==='young'?'年齢が下の人':'年齢が上の人'}が上位</span><span>${stamp} 現在</span></div>
+    </div>`;
+  }
+  return {html, pages, n:list.length, title};
+}
+function fitPoster(){ if($('#posterView').classList.contains('on')) $('#posterPages').style.zoom = Math.min(1, (window.innerWidth-24)/1123); }
+function openPoster(kind){
+  POSTER=kind;
+  const P=buildPoster(kind);
+  if(!P.n){ ask('全ゲームの入力が済んだ人がまだいません。',{alert:true}); return; }
+  $('#posterPages').innerHTML=P.html;
+  $('#posterTitle').textContent=`掲示用　${P.title}（A3 ${P.pages}枚・${P.n}人）`;
+  $('#posterView').classList.add('on'); fitPoster(); $('#posterView').scrollTop=0;
+}
+$$('[data-poster]').forEach(b=>b.onclick=()=>openPoster(b.dataset.poster));
+$('#posterClose').onclick=()=>{ $('#posterView').classList.remove('on'); POSTER=''; };
+window.addEventListener('resize', fitPoster);
+$('#posterPrint').onclick=()=>{
+  const st=document.createElement('style'); st.id='pgA3'; st.textContent='@page{size:A3 portrait;margin:0}';
+  document.head.appendChild(st); document.body.classList.add('poster-print');
+  const done=()=>{ st.remove(); document.body.classList.remove('poster-print'); };
+  window.addEventListener('afterprint', done, {once:true});
+  window.print();
+};
+
 /* ================= 同期（Firebase のストリーミング） ================= */
 let ES=null, lastMsg=0;
 function connect(){
@@ -1105,7 +1229,7 @@ function parseTable(rows, sheetName, merges=[]){
       continue;
     }
     const nl=normLabel(name);
-    if(/^(計|合計|小計|以上|#VALUE!|#N\/A)$/.test(nl) || /^※/.test(nl) || /提出|までに|\d/.test(nl) || nl.length>20) continue;
+    if(/^(計|合計|小計|以上|#VALUE!|#N\/A)$/.test(nl) || /^※/.test(nl) || /提出|までに|\d+月|\d+日/.test(nl) || nl.length>20) continue;
     const get=k=> col[k]==null? '' : row[col[k]];
     let plan;
     if(col.out!=null){
