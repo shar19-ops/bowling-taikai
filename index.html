@@ -22,7 +22,8 @@ header .logo{font-size:28px}
 header h1{font-size:19px;margin:0;font-weight:800;line-height:1.2}
 header .ev{font-size:13px;opacity:.85}
 .app-version{font-size:12px;font-weight:normal;color:#b9c6e6;margin-left:8px}
-header .sync{margin-left:auto;font-size:12px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.15);white-space:nowrap}
+header .help{margin-left:auto;font-size:12px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.15);color:inherit;text-decoration:none;white-space:nowrap}
+header .sync{font-size:12px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.15);white-space:nowrap}
 header .sync.ok{background:#1a9a55}
 header .sync.ng{background:#d23b3b}
 nav{display:flex;gap:6px;padding:0 12px 10px;overflow-x:auto}
@@ -261,9 +262,10 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
   <header>
     <div class="logo">🎳</div>
     <div>
-      <h1>ボウリング大会 集計表 <span class="app-version">v2026.12.15.6</span></h1>
+      <h1>ボウリング大会 集計表 <span class="app-version">v2026.12.15.7</span></h1>
       <div class="ev" id="evTitle">大会が選ばれていません</div>
     </div>
+    <a class="help" href="manual.pdf" target="_blank" rel="noopener">📖 マニュアル</a>
     <div class="sync" id="sync">この端末のみ</div>
   </header>
   <nav id="nav">
