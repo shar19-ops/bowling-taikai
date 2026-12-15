@@ -46,6 +46,8 @@ main{max-width:560px;margin:0 auto;padding:14px 14px 40px}
 .changed .v{font-size:28px}
 .changed button{margin-top:8px;border:0;border-radius:10px;padding:8px 16px;background:#b32626;color:#fff;font-weight:800;font-size:15px}
 @keyframes blink{50%{background:#fff6f6}}
+.shot{background:#fff4e8;border:2px solid #ff9a4d;border-radius:14px;padding:10px 12px;margin-top:12px;text-align:center;font-weight:800;line-height:1.6;color:#8a3d00}
+.shot small{display:block;font-weight:700;font-size:13px;color:#8a5a2b}
 .note{font-size:13px;color:var(--sub);line-height:1.7;margin-top:14px;text-align:center}
 #dlg{position:fixed;inset:0;background:rgba(10,20,40,.5);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
 #dlg.on{display:flex}
@@ -140,6 +142,7 @@ function renderCard(app){
     ${changed? `<div class="changed">レーンが変わりました<div class="v">${esc(last)} → ${esc(lane)}レーン</div><button data-seen>わかりました</button></div>`:''}
     <div class="big bowl"><div class="k">ボウリング</div>${bowl}</div>
     <div class="big party"><div class="k">懇親会</div>${party}</div>
+    ${c? `<div class="shot">📸 この画面を<b>スクリーンショット</b>で保存してください<small>レーン・懇親会の卓を確かめるときに見せてください。<br>レーンが変わったときは、QRコードからもう一度開くと新しい番号が出ます。</small></div>`:''}
     ${c? '' : `<div style="margin-top:14px"><button class="btn" data-recheck>もう一度受付する</button></div>`}
     <p class="note">欠席の人が出たときは、レーンが変わることがあります。<br>この画面を開いておくと、変わったときに表示が変わります。</p>
     <button class="btn sub" data-reload>最新の表示に更新</button>
