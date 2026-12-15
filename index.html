@@ -121,6 +121,40 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .sc.team{background:rgba(255,122,26,.22);border-color:#ffb27a}
 .showsub{font-size:18px;font-weight:800;margin:22px 0 10px;opacity:.95;border-left:5px solid #ffd84d;padding-left:10px}
 .sc .no{display:inline-block;min-width:26px;height:26px;line-height:26px;border-radius:50%;background:rgba(255,255,255,.25);font-size:13px;margin-right:6px;vertical-align:middle}
+/* 当日受付 */
+.qrbox{display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+.qrbox .qr{width:180px;height:180px;border:1px solid var(--line);border-radius:10px;padding:6px;background:#fff;display:flex;align-items:center;justify-content:center}
+.qrbox .qr svg,.qrbox .qr img{width:100%;height:100%}
+.qrbox .url{font-size:12px;color:var(--sub);word-break:break-all;max-width:520px}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.stat{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff}
+.stat .k{font-size:13px;color:var(--sub);font-weight:700}
+.stat .v{font-size:26px;font-weight:800}
+.stat .v small{font-size:14px;color:var(--sub);font-weight:700}
+.stat.alert{border-color:#f1b5b5;background:#fff6f6}
+.lanes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.lane{border:1.5px solid var(--line);border-radius:10px;padding:6px 8px;background:#fff;font-size:13px}
+.lane .no{font-weight:800;color:var(--pri);display:flex;justify-content:space-between}
+.lane.ok{border-color:#9fd8b8;background:#f6fffa}
+.lane.short{border-color:#f1b5b5;background:#fff6f6}
+.lane .m{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lane .m.wait{color:#a36b00}
+.lane .m.wait::before{content:"・";}
+.lane .m.in::before{content:"✓";color:var(--ok);font-weight:800;margin-right:2px}
+.badge{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:2px 10px;white-space:nowrap}
+.badge.in{background:#e2f6ea;color:#11743d}
+.badge.wait{background:#fff3d6;color:#8a5a00}
+.badge.abs{background:#eceff4;color:#5b6577}
+.badge.late{background:#ffe1e1;color:#b32626}
+.rlist td{padding:5px 6px}
+.plan{border:2px solid var(--pri2);border-radius:12px;padding:12px;background:#f7f9ff;margin-top:12px}
+.plan ul{margin:6px 0;padding-left:20px;line-height:1.7}
+#qrSheet{display:none}
+@media (max-width:640px){
+  main{padding:10px}
+  .card{padding:12px}
+  .rlist .hide-sp{display:none}
+}
 /* ダイアログ */
 #dlg{position:fixed;inset:0;background:rgba(10,20,40,.45);display:none;align-items:center;justify-content:center;z-index:100}
 #dlg.on{display:flex}
@@ -208,7 +242,16 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
   body.poster-print .pg{margin:0;box-shadow:none;break-after:page;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   body.poster-print .pg *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   body.poster-print .pg:last-child{break-after:auto}
+  /* 受付のQRを印刷するとき（A4縦の掲示） */
+  body.qr-print main,body.qr-print #posterView{display:none!important}
+  body.qr-print #qrSheet{display:flex!important;flex-direction:column;align-items:center;text-align:center;font-family:"M PLUS Rounded 1c","Meiryo",sans-serif}
 }
+#qrSheet h1{font-size:30pt;margin:6mm 0 2mm;color:#1f3f8f}
+#qrSheet .ev{font-size:15pt;margin-bottom:6mm}
+#qrSheet .q{width:120mm;height:120mm}
+#qrSheet .q svg{width:100%;height:100%}
+#qrSheet ol{text-align:left;font-size:15pt;line-height:1.9;margin:8mm auto 0;max-width:150mm}
+#qrSheet .ft{font-size:11pt;color:#555;margin-top:6mm}
 </style>
 </head>
 <body>
@@ -216,7 +259,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
   <header>
     <div class="logo">🎳</div>
     <div>
-      <h1>ボウリング大会 集計表 <span class="app-version">v2026.12.01.3</span></h1>
+      <h1>ボウリング大会 集計表 <span class="app-version">v2026.12.15</span></h1>
       <div class="ev" id="evTitle">大会が選ばれていません</div>
     </div>
     <div class="sync" id="sync">この端末のみ</div>
@@ -225,6 +268,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
     <button data-t="setup">① 大会設定</button>
     <button data-t="players">② 参加者</button>
     <button data-t="teams">③ 団体戦</button>
+    <button data-t="recep">🎫 当日受付</button>
     <button data-t="score">④ スコア入力</button>
     <button data-t="result">⑤ 成績</button>
     <button data-t="show">⑥ 結果発表</button>
@@ -379,7 +423,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
     </div>
     <div class="tbl-wrap" style="max-height:70vh">
       <table class="ptable">
-        <thead><tr><th>No</th><th>部署</th><th>氏名</th><th>性別</th><th>年齢</th><th>生年月日</th><th>ハンデ/G</th><th>レーン</th><th>チーム</th><th>代表</th><th>欠席</th><th></th></tr></thead>
+        <thead><tr><th>No</th><th>部署</th><th>氏名</th><th>性別</th><th>年齢</th><th>生年月日</th><th>ハンデ/G</th><th>レーン</th><th>チーム</th><th>代表</th><th>欠席</th><th>懇親会</th><th>卓</th><th></th></tr></thead>
         <tbody id="pBody"></tbody>
       </table>
     </div>
@@ -404,6 +448,75 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
     <button class="btn" id="tAdd">＋ チームを追加</button>
   </div>
   <div class="teams" id="teamArea"></div>
+</section>
+
+<!-- 当日受付 -->
+<section class="tab" id="tab-recep">
+  <div class="card">
+    <h2>参加者のスマホで受付（QRコード）</h2>
+    <div id="qrNoDb" class="warnbox" style="display:none">QRコードで受付するには、「① 大会設定」の「データの共有」で共有先（Firebase）に接続してください。</div>
+    <div class="qrbox">
+      <div class="qr" id="qrImg"></div>
+      <div>
+        <div class="note">会場にこのQRコードを置き、各自のスマホで読み取ってもらいます。<br>
+          所属 → 氏名 を選ぶと受付が済み、<b>ボウリングのレーン番号</b>と<b>懇親会の卓</b>がそのスマホに表示されます。<br>
+          レーンを組み替えると、開いているスマホの表示も変わります（15秒ほどで反映）。</div>
+        <div class="url" id="qrUrl"></div>
+        <div class="row" style="margin-top:8px">
+          <button class="btn acc" id="qrPrint">🖨 掲示用に印刷（A4）</button>
+          <button class="btn sub" id="qrCopy">リンクをコピー</button>
+          <a class="btn sub" id="qrOpen" target="_blank" rel="noopener">受付画面を開いてみる</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>受付の状況 <span class="note" id="rTime"></span></h2>
+    <div class="stats" id="rStats"></div>
+    <div id="rLate"></div>
+  </div>
+
+  <div class="card">
+    <h2>欠席者が出たときのレーン組み替え</h2>
+    <div class="row">
+      <label class="f">欠席とみなす人<select id="reMode">
+        <option value="all">まだ受付していない人すべて（受付を締め切ったとき）</option>
+        <option value="marked">下の名簿で「欠席」にした人だけ</option>
+      </select></label>
+      <label class="f">1レーンの人数（最少）<input type="number" id="reMin" min="1" max="10" style="width:90px"></label>
+      <label class="f">（最大）<input type="number" id="reMax" min="2" max="10" style="width:90px"></label>
+      <button class="btn" id="reGo">組み替え案を作る</button>
+      <button class="btn sub" id="reUndo" style="display:none">前回の組み替えを元に戻す</button>
+    </div>
+    <p class="note">・人数が「最少」を下回ったレーンをなくし、その人たちを近くの人数の少ないレーンへ移します。<b>移る人ができるだけ少なくなる</b>ように作ります。<br>
+      ・団体戦の代表選手のレーンは一般の人と混ぜません。チームごとのレーンになっているときは、人数が減ってもそのままにして「代わりの代表選手」を選ぶよう案内します（代わりの人を「③ 団体戦」で代表にすると、次の案でそのチームのレーンへ移ります）。<br>・一般の人は、同じ部署が固まらないように移します。<br>
+      ・案を確認して「この案で確定」を押すまでは何も変わりません。確定すると、欠席の人はスコア入力の対象から外れ、本人のスマホのレーン番号も変わります。</p>
+    <div id="rePlan"></div>
+  </div>
+
+  <div class="card">
+    <h2>レーンごとの受付状況</h2>
+    <div class="lanes" id="rLanes"></div>
+  </div>
+
+  <div class="card">
+    <h2>名簿 <span class="note" id="rCount"></span></h2>
+    <div class="row" style="margin-bottom:10px">
+      <label class="f">所属<select id="rDept"></select></label>
+      <label class="f">名前で探す<input type="search" id="rFind" style="width:150px"></label>
+      <label class="f">表示<select id="rFilter">
+        <option value="">すべて</option><option value="wait">まだ受付していない人</option><option value="in">受付済みの人</option><option value="abs">欠席の人</option>
+      </select></label>
+    </div>
+    <div class="tbl-wrap" style="max-height:70vh">
+      <table class="rlist">
+        <thead><tr><th>氏名</th><th class="hide-sp">所属</th><th>レーン</th><th>卓</th><th>受付</th><th></th></tr></thead>
+        <tbody id="rBody"></tbody>
+      </table>
+    </div>
+    <p class="note">スマホを持っていない人は「受付する」で幹事が代わりに受付できます。「欠席にする」はボウリングを欠席にします（懇親会は受付で別に数えます）。</p>
+  </div>
 </section>
 
 <!-- ④ スコア入力 -->
@@ -477,6 +590,9 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 </section>
 </main>
 
+<div id="qrSheet"><h1>🎳 受付はこちら</h1><div class="ev" id="qsEv"></div><div class="q" id="qsImg"></div>
+  <ol><li>スマホのカメラでQRコードを読み取る</li><li>自分の<b>所属</b>を選ぶ</li><li>自分の<b>氏名</b>を選んで「受付する」</li><li>表示された<b>レーン番号</b>と<b>懇親会の卓</b>を確認</li></ol>
+  <div class="ft">スマホが無い方・うまくいかない方は、受付の幹事にお声がけください。</div></div>
 <div id="posterView"><div class="pbar"><span class="t" id="posterTitle">掲示用</span>
   <button class="btn acc" id="posterPrint">🖨 印刷（A3）</button><button class="btn sub" id="posterClose">✕ 閉じる</button></div>
   <div id="posterPages"></div></div>
@@ -569,7 +685,7 @@ function norm(e){
   const b=blankEvent(); e=e||{};
   const meta={...b.meta,...(e.meta||{})}; meta.prizes=arr(meta.prizes);
   const teams=e.teams||{};
-  return {meta, players:e.players||{}, teams, scores:e.scores||{}};
+  return {meta, players:e.players||{}, teams, scores:e.scores||{}, checkin:e.checkin||{}, relane:e.relane||null};
 }
 const G = () => Math.max(1, Math.min(4, +S.meta.games||2));
 const plist = () => Object.entries(S.players).map(([id,p])=>({id,...p})).sort((a,b)=>(+a.no||0)-(+b.no||0));
@@ -698,7 +814,7 @@ function render(force){
   $('#evTitle').textContent = S ? `${S.meta.name||'（名前未設定）'}　${S.meta.date||''}` : '大会が選ばれていません';
   if(TAB==='setup') renderSetup();
   if(!S) return;
-  ({players:renderPlayers, teams:renderTeams, score:renderScore, result:renderResult, show:renderShow}[TAB]||(()=>{}))(force);
+  ({players:renderPlayers, teams:renderTeams, recep:renderRecep, score:renderScore, result:renderResult, show:renderShow}[TAB]||(()=>{}))(force);
 }
 const keepVal=(el,v)=>{ if(el && el!==document.activeElement) el.value=v??''; };
 
@@ -734,8 +850,8 @@ function fillDeptSelect(sel, withAll='すべての部署'){
 }
 function renderPlayers(force){
   const all=plist(), act=document.activeElement;
-  const abs=all.filter(p=>p.absent).length;
-  $('#pCount').textContent = `（参加 ${all.length-abs}人${abs?`・欠席 ${abs}人`:''}）`;
+  const abs=all.filter(p=>p.absent).length, po=all.filter(p=>p.absent&&p.party&&!p.dayAbs).length;
+  $('#pCount').textContent = `（参加 ${all.length-abs}人${abs-po?`・欠席 ${abs-po}人`:''}${po?`・懇親会だけ ${po}人`:''}）`;
   if($('#pDept')!==act) fillDeptSelect($('#pDept'));
   $('#deptList').innerHTML=depts().map(d=>`<option value="${esc(d)}">`).join('');
   const fd=$('#pDept').value, q=$('#pFind').value.trim(), sa=$('#pShowAbs').checked;
@@ -757,7 +873,9 @@ function renderPlayers(force){
       <td><select data-k="team" style="max-width:170px"></select></td>
       <td style="text-align:center"><input type="checkbox" data-k="rep"></td>
       <td style="text-align:center"><input type="checkbox" data-k="absent"></td>
-      <td><button class="btn warn sm" data-del>削除</button></td></tr>`).join('') || '<tr><td colspan="12" class="note">参加者がいません。上の「出欠表の取り込み」から登録してください。</td></tr>';
+      <td style="text-align:center"><input type="checkbox" data-k="party"></td>
+      <td><input class="s" type="text" data-k="table" style="width:48px"></td>
+      <td><button class="btn warn sm" data-del>削除</button></td></tr>`).join('') || '<tr><td colspan="14" class="note">参加者がいません。上の「出欠表の取り込み」から登録してください。</td></tr>';
   }
   const topt='<option value="">（なし）</option>'+tlist().map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('');
   body.querySelectorAll('select[data-k=team]').forEach(s=>{ if(s.dataset.o!==topt && s!==act){ s.innerHTML=topt; s.dataset.o=topt; } });
@@ -1306,6 +1424,84 @@ function parseTable(rows, sheetName, merges=[]){
   if(!sheetDept && col.dept==null) warn.push('部署の列が無いため、部署なしで取り込みます');
   return {people, warn, group, info};
 }
+/* --- 当日出欠集計表の形式（1シートに全員、部署名だけの行で区切り、レーン番号・懇親会席の列あり） --- */
+const BOWL=/(ﾎﾞｰﾘﾝｸﾞ|ボーリング|ボウリング|ﾎﾞｳﾘﾝｸﾞ)/;
+const CIRC='①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳';
+const isMark = v => planOf(v)==='yes';
+const tableOf = v => half(String(v??'')).replace(/懇親会|卓|席|[\s　]/g,'').toUpperCase();
+// 見出し行と列の位置。当日形式でなければ null
+function dayHeader(rows){
+  for(let r=0;r<Math.min(rows.length,15);r++){
+    const cells=(rows[r]||[]).map(normLabel);
+    const name=cells.findIndex(c=>COLS.name.test(c)); if(name<0) continue;
+    const f=(re,not)=>cells.findIndex(c=>re.test(c)&&!(not&&not.test(c)));
+    const by=cells.findIndex(c=>BOWL.test(c)&&/出席$/.test(c)&&!/当日/.test(c)); if(by<0) continue;
+    const col={name, by,
+      bn:cells.findIndex(c=>BOWL.test(c)&&/欠席$/.test(c)&&!/当日/.test(c)),
+      py:cells.findIndex(c=>/懇親会出席$/.test(c)&&!/当日/.test(c)),
+      pn:cells.findIndex(c=>/懇親会欠席$/.test(c)&&!/当日/.test(c)),
+      dbn:cells.findIndex(c=>BOWL.test(c)&&/当日欠席$/.test(c)),
+      rep:f(/^(選手|代表選手|代表)$/),
+      lanes:cells.map((c,i)=>/レーン/.test(c)?i:-1).filter(i=>i>=0),
+      tables:cells.map((c,i)=>/^(懇親会席|懇親会卓|卓|席)$/.test(c)?i:-1).filter(i=>i>=0)};
+    return {h:r, col};
+  }
+  return null;
+}
+// rows を読み、部署名の行の下の人をその部署として返す
+function parseDayRows(rows, hd){
+  const {h,col}=hd, people=[]; let dept='', hint=null;
+  for(let r=h+1;r<rows.length;r++){
+    const row=rows[r]||[]; const raw=row[col.name];
+    const name=(raw==null||typeof raw==='number')? '' : String(raw).replace(/[\s　]+/g,' ').trim();
+    if(!name) continue;
+    const nl=normLabel(name);
+    if(/^(計|合計|小計|総計|以上|#VALUE!|#N\/A|#REF!)$/.test(nl)) continue;
+    const by=isMark(row[col.by]), bn=col.bn>=0&&isMark(row[col.bn]), py=col.py>=0&&isMark(row[col.py]), pn=col.pn>=0&&isMark(row[col.pn]);
+    let lane=''; for(const i of col.lanes){ const d=half(row[i]).replace(/[^\d]/g,''); if(d){ lane=String(+d); break; } }
+    let table=''; for(const i of col.tables){ const t=tableOf(row[i]); if(t){ table=t; break; } }
+    if(!by&&!bn&&!py&&!pn&&!lane&&!table){
+      // 部署名の行（「①（総務部・…で選手を３人選出してください）」が同じ行にあればチーム）
+      dept=name; hint=null;
+      for(const v of row){
+        const s=String(v??'').trim(); if(s===raw) continue;
+        const m=s.match(/^\s*([①-⑳])?\s*[（(]\s*(.+?)\s*(?:で選手|[)）])/);
+        if(m){ hint={key: m[1]||m[2], no: m[1]? CIRC.indexOf(m[1])+1 : 0, name: half(m[2]).replace(/\s+/g,' ')}; break; }
+      }
+      continue;
+    }
+    const dayAbs = col.dbn>=0 && isMark(row[col.dbn]);
+    people.push({name, dept, plan: by&&!dayAbs?'yes':'no', party: py, rep: col.rep>=0 && isMark(row[col.rep]),
+      lane, table, group:'', teamHint:'', hint});
+  }
+  return people;
+}
+// ブック全体が当日形式なら {people, teamRows, warn} を返す（そうでなければ null）
+function parseDayBook(wb){
+  const vis=sn=>{ const i=wb.SheetNames.indexOf(sn); return !(wb.Workbook?.Sheets?.[i]?.Hidden); };
+  const cand=[];
+  wb.SheetNames.forEach(sn=>{
+    const ws=wb.Sheets[sn]; if(!ws||!ws['!ref']) return;
+    const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:true,blankrows:true});
+    const hd=dayHeader(rows); if(hd) cand.push({sn, rows, hd, vis:vis(sn), lane:hd.col.lanes.length>0});
+  });
+  const main=cand.find(c=>c.lane&&c.vis) || cand.find(c=>c.lane);
+  if(!main) return null;
+  const people=parseDayRows(main.rows, main.hd);
+  // チームの書き込みは、レーンの無いシート（基本データ）にあることが多い → 氏名で引き当てる
+  const hintOf=new Map();
+  for(const c of [main, ...cand.filter(c=>c!==main)]) parseDayRows(c.rows,c.hd).forEach(p=>{ const k=normName(p.name); if(p.hint && !hintOf.has(k)) hintOf.set(k,p.hint); });
+  const teams=new Map();
+  people.forEach(p=>{
+    const t=p.hint||hintOf.get(normName(p.name)); delete p.hint; if(!t) return;
+    p.group=t.name;
+    if(!teams.has(t.key)) teams.set(t.key,{no:t.no||0,name:t.name,reps:[]});
+    if(p.rep && p.plan==='yes') teams.get(t.key).reps.push(normName(p.name));
+  });
+  let k=0; const teamRows=[...teams.values()].map(t=>({...t, no:t.no||(100+(++k))}));
+  const warn=[]; if(!teamRows.length) warn.push('団体戦のチームの書き込み（「①（○○で選手を３人選出してください）」）が見つかりませんでした');
+  return {people, teamRows, warn, sheet:main.sn};
+}
 // 「団体戦 選手一覧」シート：No・チーム・代表選手1〜
 function parseTeamSheet(rows){
   for(let r=0;r<Math.min(rows.length,20);r++){
@@ -1331,7 +1527,7 @@ async function importPeople(list, warns, teamRows, info){
   const exist=new Map(Object.entries(S.players).map(([id,p])=>[key(p),id]));
   const byName=new Map(); Object.entries(S.players).forEach(([id,p])=>{ const n=normName(p.name); byName.set(n, byName.has(n)? null : id); });
   const seen=new Set(), up={};
-  let add=0, upd=0, toAbs=0, notFound=0, dup=0;
+  let add=0, upd=0, toAbs=0, notFound=0, dup=0, partyOnly=0;
   const deptsIn=new Set(list.map(p=>p.dept));
   const stat={}; list.forEach(p=>{ const s=stat[p.dept||'（部署なし）'] ||= {yes:0,no:0,staff:0,blank:0}; s[p.plan in s? p.plan : 'blank']++; });
 
@@ -1361,7 +1557,8 @@ async function importPeople(list, warns, teamRows, info){
     if(seen.has(k)){ dup++; continue; } seen.add(k);
     let id=exist.get(k);
     if(mode==='upd' && !id && byName.get(normName(p.name))) id=byName.get(normName(p.name)); // 部署の書き方が違っても同じ名前が1人だけなら当てる
-    const fields={}; ['sex','age','birth','hc','rep','lane'].forEach(f=>{ if(p[f]!==undefined && p[f]!=='') fields[f]=p[f]; });
+    const fields={}; ['sex','age','birth','hc','rep','lane','table'].forEach(f=>{ if(p[f]!==undefined && p[f]!=='') fields[f]=p[f]; });
+    if(p.party!==undefined && mode==='att') fields.party=!!p.party;
     if(mode==='upd'){
       if(!id){ notFound++; continue; }
       Object.entries(fields).forEach(([f,v])=>{ up[`players/${id}/${f}`]=v; }); upd++; continue;
@@ -1369,7 +1566,15 @@ async function importPeople(list, warns, teamRows, info){
     const tid=teamOf[normName(p.teamHint||p.group)];
     if(tid) fields.team=tid;
     if(p.plan!=='yes'){
+      if(p.party){
+        // ボウリングは欠席・懇親会だけ参加（受付の名簿に出す。スコア入力には出ない）
+        const f2={...fields, dept:p.dept||'', absent:true, rep:false, lane:''};
+        if(id){ if(!S.players[id].absent) toAbs++; Object.entries(f2).forEach(([f,v])=>{ up[`players/${id}/${f}`]=v; }); }
+        else { id=uid('p'); up[`players/${id}`]={no:no++, name:p.name, sex:'', age:'', birth:'', hc:'', team:'', ...f2}; }
+        partyOnly++; continue;
+      }
       if(id && !S.players[id].absent){ up[`players/${id}/absent`]=true; toAbs++; }
+      if(id && S.players[id].party && p.party===false){ up[`players/${id}/party`]=false; }
       continue;
     }
     if(id){ Object.entries({...fields, dept:p.dept, absent:false}).forEach(([f,v])=>{ up[`players/${id}/${f}`]=v; }); upd++; }
@@ -1386,6 +1591,8 @@ async function importPeople(list, warns, teamRows, info){
     msg += `\n\n参加（出）合計 ${tot}人 → 新しく追加 ${add}人、更新 ${upd}人、欠席にする ${toAbs}人`;
     const bl=Object.values(stat).reduce((a,s)=>a+s.blank,0);
     if(bl) msg+=`\n※未記入の ${bl}人は取り込みません`;
+    if(partyOnly) msg+=`\nボウリングは欠席・懇親会だけ参加 ${partyOnly}人（当日受付の名簿に入れます）`;
+    const pc=list.filter(p=>p.party).length; if(list.some(p=>p.party!==undefined)) msg+=`\n懇親会 参加 ${pc}人`;
     if(teamMsg.length) msg+=`\n\n団体戦のチームを ${teamMsg.length}チーム作ります`;
     // 代表選手の人数チェック
     const repCnt={}; list.forEach(p=>{ if(p.plan==='yes'&&p.rep){ const t=teamOf[normName(p.teamHint||p.group)]; if(t) repCnt[t]=(repCnt[t]||0)+1; } });
@@ -1413,10 +1620,18 @@ async function importPeople(list, warns, teamRows, info){
 $('#impFile').onchange=async e=>{
   const files=[...e.target.files]; e.target.value=''; if(!files.length) return;
   try{ await loadXLSX(); }catch(err){ ask(err.message,{alert:true}); return; }
-  const all=[], warns=[], skipped=[]; let teamRows=null, info=null;
+  const all=[], warns=[], skipped=[], dayFmt=[]; let teamRows=null, info=null;
   for(const f of files){
     try{
       const wb=XLSX.read(await f.arrayBuffer(), {type:'array', cellDates:false});
+      const day=$('#impMode').value==='att'? parseDayBook(wb) : null;
+      if(day){
+        // 当日出欠集計表（レーン番号・懇親会席つき）
+        day.warn.forEach(w=>warns.push(`${f.name}：${w}`));
+        if(day.teamRows.length) teamRows=(teamRows||[]).concat(day.teamRows);
+        all.push(...day.people); dayFmt.push(`${f.name}「${day.sheet}」`);
+        continue;
+      }
       wb.SheetNames.forEach(sn=>{
         const ws=wb.Sheets[sn]; if(!ws||!ws['!ref']) return;
         const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:true,blankrows:true});
@@ -1433,6 +1648,7 @@ $('#impFile').onchange=async e=>{
     }catch(err){ warns.push(`${f.name}：読み込めませんでした`); }
   }
   if(skipped.length) warns.push(`参加者の表ではないので読み飛ばしたシート：${skipped.join('、')}`);
+  if(dayFmt.length) warns.unshift(`当日出欠集計表として読みました：${dayFmt.join('、')}（レーン番号・懇親会の卓も取り込みます）`);
   if(!all.length){ ask('取り込める人が見つかりませんでした。\n\n'+warns.join('\n'),{alert:true}); return; }
   await importPeople(all, warns, teamRows, info);
 };
@@ -1496,6 +1712,246 @@ $('#scoreArea').addEventListener('keydown', e=>{
   e.target.blur(); // ここで保存される
   if(all[i+1]){ all[i+1].focus(); all[i+1].select(); }
 });
+
+/* ================= 当日受付 ================= */
+let QRP=null;
+function loadQR(){
+  if(window.qrcode) return Promise.resolve();
+  return QRP ||= new Promise((res,rej)=>{ const s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js'; s.onload=res; s.onerror=()=>{ QRP=null; rej(new Error('QRコードの部品を取得できませんでした（ネット接続を確認）')); }; document.head.appendChild(s); });
+}
+function qrSvg(text){ const q=qrcode(0,'M'); q.addData(text); q.make(); return q.createSvgTag({cellSize:4, margin:2, scalable:true}); }
+function recepUrl(){ if(!DB||!EV) return ''; const u=new URL('uketsuke.html', location.href); u.search=''; u.hash=''; u.searchParams.set('db',DB); u.searchParams.set('ev',EV); return u.toString(); }
+const isIn = id => !!S.checkin?.[id];
+const onList = p => !p.absent || p.dayAbs || p.party;        // 受付の名簿に出る人
+const poolOf = p => (p.rep && p.team && S.teams[p.team]) ? 'rep' : 'gen';
+const laneNo = l => { const n=parseInt(l,10); return isNaN(n)? 9999 : n; };
+const hm = t => { const d=new Date(t); return `${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`; };
+const reMinMax = () => { const mn=Math.max(1,+S.meta.reMin||3), mx=Math.max(mn,+S.meta.reMax||4); return [mn,mx]; };
+// レーンの種類：代表選手が半分より多いレーンを「代表選手のレーン」とする。
+// 代表選手のレーンが無ければ全員いっしょに組み替える（single）。代表選手のレーンがどれも1チームだけなら「チームごとのレーン」（teamMode）
+function laneInfo(act){
+  const m=new Map();
+  act.forEach(p=>{ const l=String(p.lane||''); if(!l) return; const o=m.get(l)||m.set(l,{rep:0,gen:0,teams:new Set()}).get(l);
+    if(poolOf(p)==='rep'){ o.rep++; o.teams.add(p.team); } else o.gen++; });
+  const kind=new Map([...m].map(([l,o])=>[l, o.rep>o.gen?'rep':'gen']));
+  const repLanes=[...m].filter(([l])=>kind.get(l)==='rep');
+  const single=!repLanes.length, teamMode=repLanes.length>0 && repLanes.every(([,o])=>o.teams.size===1);
+  const teamLane={};
+  if(teamMode){
+    const c={}; act.forEach(p=>{ const l=String(p.lane||''); if(poolOf(p)==='rep' && kind.get(l)==='rep'){ (c[p.team] ||= {})[l]=(c[p.team][l]||0)+1; } });
+    Object.entries(c).forEach(([t,o])=>{ teamLane[t]=Object.entries(o).sort((a,b)=>b[1]-a[1]||laneNo(a[0])-laneNo(b[0]))[0][0]; });
+  }
+  return {kind, single, teamMode, teamLane};
+}
+const planSig = () => plist().map(p=>`${p.id}:${p.absent?1:0}:${p.lane||''}:${isIn(p.id)?1:0}:${p.rep?1:0}`).join('|');
+let PLAN=null;
+
+// 組み替え案：最少に満たないレーンを人数の少ない順に解散し、その人たちを人数の少ないレーンへ（移る人ができるだけ少なくなるように）
+function makePlan(mode, min, max){
+  const act=plist().filter(p=>!p.absent);
+  const newAbs = mode==='all'? act.filter(p=>!isIn(p.id)) : [];
+  const nas=new Set(newAbs.map(p=>p.id));
+  const info=laneInfo(act), single=info.single, poolKey=p=> single? 'all' : poolOf(p);
+  const laneOf=(p,pk)=>{ const l=String(p.lane||''); return l && (single || info.kind.get(l)===pk)? l : ''; }; // 違う種類のレーンにいる人は移す
+  const present=act.filter(p=>!nas.has(p.id));
+  const used=act.map(p=>laneNo(p.lane)).filter(n=>n<9999);
+  let nextNew=Math.max(0,...used)+1;
+  const moves=[], freed=[], opened=[], warn=[], sizes={};
+  for(const pk of [...new Set(act.map(poolKey))]){
+    const grp = pk==='rep'? (p=>p.team||'') : (p=>p.dept||'');
+    const all=act.filter(p=>poolKey(p)===pk), pres=present.filter(p=>poolKey(p)===pk);
+    const allNos=[...new Set(all.map(p=>laneOf(p,pk)).filter(Boolean))].sort((a,b)=>laneNo(a)-laneNo(b));
+    const byLane=new Map(allNos.map(n=>[n,[]])), noLane=[];
+    pres.forEach(p=>{ const l=laneOf(p,pk); l&&byLane.has(l)? byLane.get(l).push(p) : noLane.push(p); });
+    const N=pres.length;
+    if(pk==='rep' && info.teamMode){
+      // チームごとのレーンはそのまま（人数が減っても混ぜない）。代わりに代表選手になった人はそのチームのレーンへ
+      const lanes=new Map();
+      pres.forEach(p=>{ let n=info.teamLane[p.team] || laneOf(p,pk); if(!n){ n=String(nextNew++); opened.push(n); info.teamLane[p.team]=n; }
+        (lanes.get(n)||lanes.set(n,[]).get(n)).push(p); });
+      allNos.filter(n=>!lanes.has(n)).forEach(n=>freed.push(n));
+      const sz={};
+      for(const [n,l] of lanes){ l.forEach(p=>{ if(String(p.lane||'')!==n) moves.push({id:p.id, from:String(p.lane||''), to:n}); }); sz[l.length]=(sz[l.length]||0)+1; }
+      sizes[pk]=sz;
+      const tn=+S.meta.teamN||3, cnt={};
+      pres.forEach(p=>{ cnt[p.team]=(cnt[p.team]||0)+1; });
+      [...new Set(all.map(p=>p.team))].forEach(t=>{ const c=cnt[t]||0; if(c<tn && S.teams[t]) warn.push(`「${S.teams[t].name}」の代表選手が${c}人です。代わりの人を「③ 団体戦」で代表選手にしてから、もう一度「組み替え案を作る」を押すと、その人がこのチームのレーン（${info.teamLane[t]||'－'}）へ移ります。`); });
+      continue;
+    }
+    if(!N){ freed.push(...allNos); continue; }
+    const nonEmpty=allNos.filter(n=>byLane.get(n).length);
+    // 残すレーンの数 L は、移る人がいちばん少なくなる数にする（同じなら多く残す）
+    const bySize=nonEmpty.slice().sort((a,b)=>byLane.get(b).length-byLane.get(a).length || laneNo(a)-laneNo(b));
+    const lo=Math.max(1,Math.ceil(N/max)), hi=Math.max(lo, Math.min(nonEmpty.length, Math.floor(N/min)));
+    let L=lo, bestMv=Infinity;
+    for(let k=lo;k<=hi;k++){
+      const kept=bySize.slice(0,k), D=bySize.slice(k).reduce((a,n)=>a+byLane.get(n).length,0)+noLane.length;
+      const deficit=kept.reduce((a,n)=>a+Math.max(0,min-byLane.get(n).length),0);
+      const mv=D+Math.max(0,deficit-D);
+      if(mv<=bestMv){ bestMv=mv; L=k; }
+    }
+    const keep=bySize.slice(0,L);
+    const spare=allNos.filter(n=>!keep.includes(n)&&!byLane.get(n).length);
+    while(keep.length<L){ const n=spare.length? spare.shift() : String(nextNew++); keep.push(n); opened.push(n); }
+    const lanes=new Map(keep.sort((a,b)=>laneNo(a)-laneNo(b)).map(n=>[n,(byLane.get(n)||[]).slice()]));
+    allNos.filter(n=>!lanes.has(n)).forEach(n=>freed.push(n));
+    const movers=[...allNos.filter(n=>!lanes.has(n)).flatMap(n=>byLane.get(n)), ...noLane];
+    const same=(l,p)=>l.filter(x=>x!==p&&grp(x)===grp(p)).length;
+    for(const p of movers){
+      const cand=[...lanes].filter(([,l])=>l.length<max), list=cand.length? cand : [...lanes];
+      let best=null, bs=Infinity;
+      for(const [n,l] of list){ const sc=l.length*1000 + same(l,p)*10 + laneNo(n)/10000; if(sc<bs){ bs=sc; best=n; } }
+      lanes.get(best).push(p);
+    }
+    // それでも最少に届かないレーンへ、人数の多いレーンから1人ずつ（すでに移る人・同じ部署がいない人を優先）
+    for(let g=0; g<1000; g++){
+      const short=[...lanes].filter(([,l])=>l.length<min).sort((a,b)=>a[1].length-b[1].length)[0]; if(!short) break;
+      const donor=[...lanes].filter(([,l])=>l.length>min).sort((a,b)=>b[1].length-a[1].length)[0]; if(!donor) break;
+      const [dn,dl]=donor; let bi=dl.length-1, bs=Infinity;
+      dl.forEach((p,i)=>{ const sc=(String(p.lane||'')!==dn? 0 : 10) + (same(short[1],p)? 1 : 0); if(sc<bs){ bs=sc; bi=i; } });
+      short[1].push(dl.splice(bi,1)[0]);
+    }
+    const sz={};
+    for(const [n,l] of lanes){
+      l.forEach(p=>{ if(String(p.lane||'')!==n) moves.push({id:p.id, from:String(p.lane||''), to:n}); });
+      sz[l.length]=(sz[l.length]||0)+1;
+      if(l.length<min) warn.push(`${n}レーンは${l.length}人になります（${pk==='rep'?'代表選手':'参加者'}の人数が足りないため）`);
+      if(l.length>max) warn.push(`${n}レーンは${l.length}人になります`);
+    }
+    sizes[pk]=sz;
+  }
+  return {mode, min, max, newAbs:newAbs.map(p=>p.id), moves, freed:freed.sort((a,b)=>laneNo(a)-laneNo(b)), opened, warn, sizes, single, teamMode:info.teamMode, sig:planSig()};
+}
+function planHtml(P){
+  const nm=id=>{ const p=S.players[id]; return `${esc(p.name)}<span class="small">（${esc(p.dept||'')}）</span>`; };
+  if(!P.newAbs.length && !P.moves.length && !P.warn.length) return `<div class="plan"><b>組み替えの必要はありません。</b>${P.mode==='all'?'まだ受付していない人はいません。':''}どのレーンも${P.min}人以上です。<div class="row" style="margin-top:8px"><button class="btn sub" data-plan="cancel">閉じる</button></div></div>`;
+  const sz=Object.entries(P.sizes).map(([k,s])=>`${P.single?'':k==='rep'?(P.teamMode?'代表選手（チームごと）：':'代表選手：'):'一般：'}${Object.entries(s).sort((a,b)=>b[0]-a[0]).map(([n,c])=>`${n}人×${c}`).join('・')}`).join('　');
+  const absL=P.newAbs.map(nm).join('、');
+  return `<div class="plan"><b>組み替え案</b>
+    ${P.newAbs.length? `<details${P.newAbs.length<=15?' open':''}><summary><b>欠席にする人 ${P.newAbs.length}人</b>（まだ受付していない人）</summary><div class="note">${absL}</div></details>`:''}
+    <div style="margin-top:6px"><b>レーンを移る人 ${P.moves.length}人</b></div>
+    <ul>${P.moves.sort((a,b)=>laneNo(a.to)-laneNo(b.to)).map(m=>`<li>${nm(m.id)}　${m.from? esc(m.from)+' → ':''}<b>${esc(m.to)}レーン</b></li>`).join('')||'<li class="note">なし</li>'}</ul>
+    ${P.freed.length? `<div><b>使わなくなるレーン：</b>${P.freed.map(esc).join('、')}　<span class="note">（ボウリング場に伝えてください）</span></div>`:''}
+    ${P.opened.length? `<div><b>新しく使うレーン：</b>${P.opened.map(esc).join('、')}</div>`:''}
+    <div class="note" style="margin-top:4px">組み替え後のレーンの人数　${sz}</div>
+    ${P.warn.map(w=>`<div class="warnbox">${esc(w)}</div>`).join('')}
+    <div class="row" style="margin-top:10px"><button class="btn acc" data-plan="ok">この案で確定</button><button class="btn sub" data-plan="cancel">やめる</button></div></div>`;
+}
+function renderRecep(){
+  const url=recepUrl(), qi=$('#qrImg');
+  $('#qrNoDb').style.display = url? 'none' : '';
+  $('#qrUrl').textContent=url; $('#qrOpen').style.display=url?'':'none'; if(url) $('#qrOpen').href=url;
+  if(qi.dataset.u!==url){ qi.dataset.u=url; qi.innerHTML=''; if(url) loadQR().then(()=>{ if(qi.dataset.u===url) qi.innerHTML=qrSvg(url); }).catch(e=>{ qi.innerHTML=`<span class="note">${esc(e.message)}</span>`; }); }
+  const all=plist(), ps=all.filter(onList);
+  const bw=ps.filter(p=>!p.absent), bwIn=bw.filter(p=>isIn(p.id));
+  const pt=ps.filter(p=>p.party), ptIn=pt.filter(p=>isIn(p.id));
+  const inAll=ps.filter(p=>isIn(p.id)).length, dabs=ps.filter(p=>p.dayAbs).length;
+  const late=ps.filter(p=>p.dayAbs && isIn(p.id));
+  $('#rTime').textContent=`${hm(Date.now())} 現在`;
+  $('#rStats').innerHTML=[
+    ['受付済み（全体）', inAll, ps.length],
+    ['ボウリング 受付済み', bwIn.length, bw.length],
+    ['ボウリング まだ', bw.length-bwIn.length, null, bw.length-bwIn.length>0],
+    ['懇親会 受付済み', ptIn.length, pt.length],
+    ['当日欠席', dabs, null],
+  ].map(([k,v,t,al])=>`<div class="stat${al?' alert':''}"><div class="k">${k}</div><div class="v">${v}${t!=null?`<small> / ${t}人</small>`:'<small> 人</small>'}</div></div>`).join('');
+  $('#rLate').innerHTML = late.length? `<div class="warnbox"><b>欠席にしたあとで受付した人がいます</b>（本人のスマホには「幹事にお声がけください」と出ています）<br>`+
+    late.map(p=>`${esc(p.name)}（${esc(p.dept||'')}）<button class="btn sm" data-act="back" data-id="${p.id}">参加に戻す（空いているレーンへ）</button>`).join('<br>')+'</div>' : '';
+  const [mn,mx]=reMinMax(); keepVal($('#reMin'),mn); keepVal($('#reMax'),mx);
+  $('#reUndo').style.display = S.relane? '' : 'none';
+  $('#rePlan').innerHTML = PLAN? planHtml(PLAN) : '';
+  // レーンごと
+  const lm=new Map(); bw.forEach(p=>{ const l=String(p.lane||'')||'未定'; (lm.get(l)||lm.set(l,[]).get(l)).push(p); });
+  $('#rLanes').innerHTML=[...lm].sort((a,b)=>laneNo(a[0])-laneNo(b[0])).map(([l,m])=>{
+    const n=m.filter(p=>isIn(p.id)).length;
+    return `<div class="lane${n===m.length?' ok':''}${m.length<mn?' short':''}"><div class="no"><span>${esc(l)}${l==='未定'?'':'レーン'}</span><span>${n}/${m.length}</span></div>`+
+      m.map(p=>`<div class="m ${isIn(p.id)?'in':'wait'}">${esc(p.name)}${p.rep&&p.team?'<span class="repmark">代表</span>':''}</div>`).join('')+'</div>';
+  }).join('') || '<div class="note">ボウリングの参加者がいません</div>';
+  // 名簿
+  if($('#rDept')!==document.activeElement) fillDeptSelect($('#rDept'), 'すべての所属');
+  const fd=$('#rDept').value, q=normName($('#rFind').value), fl=$('#rFilter').value;
+  const rows=ps.filter(p=>(!fd||(p.dept||'（部署なし）')===fd) && (!q||normName(p.name).includes(q))
+    && (!fl || (fl==='in'&&isIn(p.id)) || (fl==='wait'&&!isIn(p.id)&&!p.dayAbs) || (fl==='abs'&&p.dayAbs)));
+  $('#rCount').textContent=`（${rows.length}人）`;
+  $('#rBody').innerHTML=rows.map(p=>{
+    const c=S.checkin[p.id], po=p.absent&&!p.dayAbs;
+    const st = p.dayAbs? (c? '<span class="badge late">欠席→受付</span>' : '<span class="badge abs">当日欠席</span>') : c? `<span class="badge in">受付 ${hm(c.t)}${c.by==='staff'?' 幹事':''}</span>` : '<span class="badge wait">まだ</span>';
+    const b1 = c? `<button class="btn sub sm" data-act="out" data-id="${p.id}">取消</button>` : `<button class="btn sm" data-act="in" data-id="${p.id}">受付する</button>`;
+    const b2 = p.dayAbs? `<button class="btn sub sm" data-act="back" data-id="${p.id}">欠席を戻す</button>` : po? '' : `<button class="btn warn sm" data-act="abs" data-id="${p.id}">欠席にする</button>`;
+    return `<tr><td><b>${esc(p.name)}</b>${po?'<div class="small">懇親会だけ</div>':''}</td><td class="hide-sp small">${esc(p.dept||'')}</td>
+      <td>${p.absent? '－' : esc(p.lane||'')}</td><td>${p.party? esc(p.table||'') : '－'}</td><td>${st}</td><td style="white-space:nowrap">${b1} ${b2}</td></tr>`;
+  }).join('') || '<tr><td colspan="6" class="note">該当する人はいません</td></tr>';
+}
+// 欠席を戻す・遅れて来た人：元のレーンに空きがあればそのまま、なければ人数の少ないレーンへ
+async function rejoin(id){
+  const p=S.players[id], [mn,mx]=reMinMax();
+  const act=plist().filter(x=>!x.absent && x.id!==id), info=laneInfo(act), single=info.single;
+  const pk=single? 'all' : poolOf(p), grp=pk==='rep'? (x=>x.team||'') : (x=>x.dept||'');
+  const lm=new Map(); act.filter(x=>x.lane && (single || info.kind.get(String(x.lane))===pk)).forEach(x=>{ const l=String(x.lane); (lm.get(l)||lm.set(l,[]).get(l)).push(x); });
+  let lane=String(p.lane||'');
+  if(pk==='rep' && info.teamMode && info.teamLane[p.team]) lane=info.teamLane[p.team];   // 代表選手はチームのレーンへ
+  else if(!(lane && lm.has(lane) && lm.get(lane).length<mx)){
+    let best=null, bs=Infinity;
+    for(const [n,l] of lm){ const sc=(l.length>=mx?1e6:0)+l.length*1000+l.filter(x=>grp(x)===grp(p)).length*10+laneNo(n)/10000; if(sc<bs){ bs=sc; best=n; } }
+    if(best) lane=best;
+  }
+  const full = lm.has(lane) && lm.get(lane).length>=mx;
+  const up={[`players/${id}/absent`]:false, [`players/${id}/dayAbs`]:false, [`players/${id}/lane`]:lane};
+  if(lane!==String(p.lane||'')) up[`players/${id}/laneOld`]=String(p.lane||'');
+  Object.entries(up).forEach(([k,v])=>setIn(S,k,v)); await patch(EP(), up);
+  toast(lane? `${p.name}さんを ${lane}レーンに入れました${full?`（${mx}人を超えます）`:''}` : `${p.name}さんを参加に戻しました（レーンは未定）`);
+  render(true);
+}
+$('#tab-recep').addEventListener('click', async e=>{
+  const b=e.target.closest('[data-act],[data-plan]'); if(!b) return;
+  if(b.dataset.plan==='cancel'){ PLAN=null; render(true); return; }
+  if(b.dataset.plan==='ok'){
+    if(!PLAN) return;
+    if(planSig()!==PLAN.sig){ PLAN=null; render(true); ask('案を作ったあとに受付やレーンが変わりました。もう一度「組み替え案を作る」を押してください。',{alert:true}); return; }
+    const up={}, before={};
+    const keep=id=>{ const p=S.players[id]; before[id] ||= {lane:p.lane||'', absent:!!p.absent, dayAbs:!!p.dayAbs, laneOld:p.laneOld||''}; };
+    PLAN.newAbs.forEach(id=>{ keep(id); up[`players/${id}/absent`]=true; up[`players/${id}/dayAbs`]=true; });
+    PLAN.moves.forEach(m=>{ keep(m.id); up[`players/${m.id}/lane`]=m.to; up[`players/${m.id}/laneOld`]=m.from; });
+    up.relane={t:Date.now(), before};
+    const n=PLAN.moves.length; PLAN=null;
+    Object.entries(up).forEach(([k,v])=>setIn(S,k,v)); await patch(EP(), up);
+    render(true); toast(`組み替えました（${n}人のレーンが変わりました）`); return;
+  }
+  const id=b.dataset.id, p=S.players[id]; if(!p) return;
+  const act=b.dataset.act;
+  if(act==='in'){ const v={t:Date.now(), by:'staff'}; S.checkin[id]=v; await put(`${EP()}/checkin/${id}`, v); }
+  if(act==='out'){ if(!await ask(`${p.name}さんの受付を取り消しますか？`,{ok:'取り消す'})) return; delete S.checkin[id]; await put(`${EP()}/checkin/${id}`, null); }
+  if(act==='abs'){
+    if(!await ask(`${p.name}さんをボウリング欠席にしますか？\n（スコア入力の対象から外れます。レーンの人数は「組み替え案を作る」で調整してください）`,{ok:'欠席にする'})) return;
+    const up={[`players/${id}/absent`]:true, [`players/${id}/dayAbs`]:true}; Object.entries(up).forEach(([k,v])=>setIn(S,k,v)); await patch(EP(), up);
+  }
+  if(act==='back'){ await rejoin(id); return; }
+  render(true);
+});
+['#rDept','#rFind','#rFilter'].forEach(s=>$(s).addEventListener('input',()=>renderRecep()));
+['reMin','reMax'].forEach(k=>$('#'+k).addEventListener('change', async e=>{ S.meta[k]=+e.target.value||(k==='reMin'?3:4); PLAN=null; await saveMeta(); render(true); }));
+$('#reGo').onclick=()=>{
+  const [mn,mx]=reMinMax(), mode=$('#reMode').value;
+  if(!plist().some(p=>!p.absent && p.lane)){ ask('レーンが割り当てられていません。先に「② 参加者」でレーンを割り当てるか、レーン番号入りの出欠表を取り込んでください。',{alert:true}); return; }
+  PLAN=makePlan(mode,mn,mx); render(true);
+  $('#rePlan').scrollIntoView({behavior:'smooth', block:'nearest'});
+};
+$('#reUndo').onclick=async()=>{
+  const r=S.relane; if(!r) return;
+  if(!await ask(`${hm(r.t)} の組み替えを元に戻しますか？\n（そのとき欠席にした人も参加に戻ります）`,{ok:'元に戻す'})) return;
+  const up={relane:null};
+  Object.entries(r.before||{}).forEach(([id,b])=>{ if(!S.players[id]) return; ['lane','absent','dayAbs','laneOld'].forEach(k=>{ up[`players/${id}/${k}`]=b[k]; }); });
+  PLAN=null; Object.entries(up).forEach(([k,v])=>setIn(S,k,v)); S.relane=null; await patch(EP(), up);
+  render(true); toast('元に戻しました');
+};
+$('#qrCopy').onclick=()=>{ const u=recepUrl(); if(u) copy(u); else ask('先に共有先（Firebase）に接続してください',{alert:true}); };
+$('#qrPrint').onclick=async()=>{
+  const u=recepUrl(); if(!u){ ask('先に共有先（Firebase）に接続してください',{alert:true}); return; }
+  try{ await loadQR(); }catch(err){ ask(err.message,{alert:true}); return; }
+  $('#qsImg').innerHTML=qrSvg(u); $('#qsEv').textContent=`${S.meta.name||''}　${S.meta.date||''}`;
+  document.body.classList.add('qr-print'); window.print();
+};
+window.addEventListener('afterprint',()=>document.body.classList.remove('qr-print'));
 
 /* --- 成績・発表 --- */
 $('#printBtn').onclick=()=>window.print();
