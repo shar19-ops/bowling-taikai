@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ボウリング大会 集計表</title>
+<link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1f3f8f">
+<meta name="apple-mobile-web-app-title" content="Y-Bowl">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
@@ -18,7 +24,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);
 button,input,select,textarea{font:inherit;color:inherit}
 .topbar{position:sticky;top:0;z-index:20;background:var(--pri);color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.15)}
 header{display:flex;align-items:center;gap:12px;padding:10px 16px}
-header .logo{font-size:28px}
+header .logo{width:40px;height:40px;flex:none}
 header h1{font-size:19px;margin:0;font-weight:800;line-height:1.2}
 header .ev{font-size:13px;opacity:.85}
 .app-version{font-size:12px;font-weight:normal;color:#b9c6e6;margin-left:8px}
@@ -260,9 +266,9 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 <body>
 <div class="topbar">
   <header>
-    <div class="logo">🎳</div>
+    <img class="logo" src="icons/icon-192.png" alt="">
     <div>
-      <h1>ボウリング大会 集計表 <span class="app-version">v2026.12.15.7</span></h1>
+      <h1>ボウリング大会 集計表 <span class="app-version">v2026.12.15.8</span></h1>
       <div class="ev" id="evTitle">大会が選ばれていません</div>
     </div>
     <a class="help" href="manual.pdf" target="_blank" rel="noopener">📖 マニュアル</a>
