@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>ボウリング大会 受付</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f6fb;--ink:#1d2433;--sub:#5b6577;--line:#d5dbe6;--pri:#1f3f8f;--pri2:#2f5bd3;--acc:#ff7a1a;--ok:#1a9a55;--ng:#d23b3b}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Meiryo",sans-serif;font-size:17px;-webkit-text-size-adjust:100%}
+button,input{font:inherit;color:inherit}
+header{background:var(--pri);color:#fff;padding:12px 16px calc(12px);position:sticky;top:0;z-index:5;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+header .t{font-size:13px;opacity:.85}
+header h1{margin:2px 0 0;font-size:19px;font-weight:800;line-height:1.3}
+main{max-width:560px;margin:0 auto;padding:14px 14px 40px}
+.step{font-size:14px;color:var(--sub);font-weight:700;margin:6px 2px 10px}
+.step b{color:var(--pri);font-size:18px}
+.list{display:flex;flex-direction:column;gap:8px}
+.item{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:14px 16px;font-size:18px;font-weight:700;cursor:pointer}
+.item:active{background:#eef3ff}
+.item .s{font-size:13px;color:var(--sub);font-weight:700;white-space:nowrap}
+.item .done{font-size:12px;background:#e2f6ea;color:#11743d;border-radius:999px;padding:2px 10px;white-space:nowrap}
+.back{border:0;background:none;color:var(--pri2);font-weight:700;padding:6px 0;margin-bottom:6px;cursor:pointer;font-size:16px}
+.search{width:100%;border:1.5px solid #b9c3d4;border-radius:12px;padding:12px 14px;background:#fff;margin-bottom:12px}
+.btn{border:0;border-radius:14px;padding:14px 18px;background:var(--pri2);color:#fff;font-weight:800;cursor:pointer;font-size:18px;width:100%}
+.btn.sub{background:#e7ecf6;color:var(--pri)}
+.btn.lite{background:none;color:var(--sub);font-size:14px;font-weight:700;text-decoration:underline;padding:8px}
+.msg{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:18px;line-height:1.8;text-align:center}
+.err{background:#fff0f0;border-color:#f1b5b5;color:#a12a2a}
+/* 受付後の表示 */
+.ok{text-align:center;color:var(--ok);font-weight:800;font-size:20px;margin:4px 0 2px}
+.who{text-align:center;font-size:24px;font-weight:800;margin:0}
+.who small{display:block;font-size:14px;color:var(--sub);font-weight:700}
+.big{background:#fff;border:2px solid var(--line);border-radius:18px;padding:14px 16px;margin-top:14px;text-align:center}
+.big .k{font-size:16px;font-weight:800;color:var(--sub)}
+.big .v{font-size:76px;font-weight:800;line-height:1.05;color:var(--pri);font-variant-numeric:tabular-nums}
+.big .v small{font-size:24px;margin-left:4px}
+.big .n{font-size:16px;font-weight:700;line-height:1.7;color:var(--ink);padding:6px 0}
+.big.bowl{border-color:#b8cbff}
+.big.party{border-color:#ffd0a8}
+.big.party .v{color:#d65f00}
+.changed{background:#ffecec;border:2px solid #ff8b8b;border-radius:14px;padding:12px;margin-top:14px;text-align:center;font-weight:800;color:#b32626;animation:blink 1s ease-in-out 3}
+.changed .v{font-size:28px}
+.changed button{margin-top:8px;border:0;border-radius:10px;padding:8px 16px;background:#b32626;color:#fff;font-weight:800;font-size:15px}
+@keyframes blink{50%{background:#fff6f6}}
+.note{font-size:13px;color:var(--sub);line-height:1.7;margin-top:14px;text-align:center}
+#dlg{position:fixed;inset:0;background:rgba(10,20,40,.5);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+#dlg.on{display:flex}
+#dlg .box{background:#fff;border-radius:18px;padding:20px;width:100%;max-width:420px}
+#dlg .m{white-space:pre-wrap;line-height:1.7;font-size:18px;margin-bottom:16px;text-align:center}
+#dlg .bs{display:flex;flex-direction:column;gap:8px}
+.upd{font-size:12px;color:var(--sub);text-align:center;margin-top:10px}
+</style>
+</head>
+<body>
+<header><div class="t">🎳 受付</div><h1 id="evName">読み込み中…</h1></header>
+<main id="app"><div class="msg">読み込み中…</div></main>
+<div id="dlg"><div class="box"><div class="m" id="dlgMsg"></div><div class="bs"><button class="btn" id="dlgYes">OK</button><button class="btn sub" id="dlgNo">やめる</button></div></div></div>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const half = s => String(s ?? '').replace(/[０-９Ａ-Ｚａ-ｚ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+const normName = s => half(s).replace(/[\s　]/g,'');
+const qs = new URLSearchParams(location.search);
+if(qs.get('db')) localStorage.setItem('uk_db', qs.get('db'));
+if(qs.get('ev')) localStorage.setItem('uk_ev', qs.get('ev'));
+const DB = (localStorage.getItem('uk_db')||'').trim().replace(/\/+$/,'');
+const EV = localStorage.getItem('uk_ev')||'';
+const K_ME='uk_me_'+EV, K_LANE='uk_lane_'+EV, K_MINE='uk_mine_'+EV;
+let META={}, PL={}, CK={}, VIEW={s:'dept'}, ME=localStorage.getItem(K_ME)||'', pollT=null;
+
+async function api(method, path, body){
+  const r=await fetch(`${DB}/bowling/events/${encodeURIComponent(EV)}/${path}.json`, {method, cache:'no-store', headers:{'Content-Type':'application/json'}, body: body===undefined? undefined : JSON.stringify(body)});
+  if(!r.ok) throw new Error('HTTP '+r.status);
+  return r.json();
+}
+function ask(msg, ok='OK', cancel='やめる'){
+  return new Promise(res=>{
+    $('#dlgMsg').textContent=msg; $('#dlgYes').textContent=ok; $('#dlgNo').textContent=cancel; $('#dlgNo').style.display=cancel?'':'none';
+    $('#dlg').classList.add('on');
+    const done=v=>{ $('#dlg').classList.remove('on'); $('#dlgYes').onclick=$('#dlgNo').onclick=null; res(v); };
+    $('#dlgYes').onclick=()=>done(true); $('#dlgNo').onclick=()=>done(false);
+  });
+}
+// 受付の名簿に出す人：ボウリング参加・当日欠席になった人・懇親会だけの人
+const onList = p => p && p.name && (!p.absent || p.dayAbs || p.party);
+const people = () => Object.entries(PL).map(([id,p])=>({id,...p})).filter(onList).sort((a,b)=>(+a.no||0)-(+b.no||0));
+function depts(){ const m=new Map(); people().forEach(p=>{ const d=p.dept||'（所属なし）'; m.set(d,(m.get(d)||0)+1); }); return [...m]; }
+
+function render(){
+  const app=$('#app');
+  $('#evName').textContent = [META.name||'ボウリング大会', META.date? META.date.replace(/-/g,'/') : ''].filter(Boolean).join('　');
+  if(ME && PL[ME]) return renderCard(app);
+  if(VIEW.s==='names') return renderNames(app);
+  app.innerHTML=`<div class="step"><b>1</b>　所属を選んでください</div>
+    <input class="search" id="q" type="search" placeholder="名前の一部で探すこともできます" value="${esc(VIEW.q||'')}">
+    <div class="list" id="res"></div>`;
+  const qi=$('#q'); qi.oninput=()=>{ VIEW.q=qi.value; fillRes(); };
+  fillRes();
+}
+function fillRes(){
+  const q=normName(VIEW.q||''), res=$('#res'); if(!res) return;
+  if(q){
+    const hit=people().filter(p=>normName(p.name).includes(q));
+    res.innerHTML=hit.map(nameBtn).join('')||'<div class="msg">見つかりません</div>';
+  } else {
+    res.innerHTML=depts().map(([d,n])=>`<button class="item" data-dept="${esc(d)}"><span>${esc(d)}</span><span class="s">${n}人 ›</span></button>`).join('')||'<div class="msg">名簿がまだ登録されていません。幹事にお声がけください。</div>';
+  }
+}
+const nameBtn = p => `<button class="item" data-id="${esc(p.id)}"><span>${esc(p.name)}${VIEW.q?`<br><span class="s">${esc(p.dept||'')}</span>`:''}</span>${CK[p.id]?'<span class="done">受付済み</span>':'<span class="s">›</span>'}</button>`;
+function renderNames(app){
+  const ps=people().filter(p=>(p.dept||'（所属なし）')===VIEW.dept);
+  app.innerHTML=`<button class="back" data-back>‹ 所属を選び直す</button>
+    <div class="step"><b>2</b>　${esc(VIEW.dept)}　─　自分の氏名を選んでください</div>
+    <div class="list">${ps.map(nameBtn).join('')}</div>`;
+}
+function renderCard(app){
+  const p=PL[ME], c=CK[ME];
+  const lane=String(p.lane||''), last=localStorage.getItem(K_LANE)||'';
+  const bowling = !p.absent && lane;
+  let bowl;
+  if(!p.absent && lane) bowl=`<div class="v">${esc(lane)}<small>レーン</small></div>`;
+  else if(!p.absent) bowl=`<div class="n">レーンは決まりしだいここに表示します</div>`;
+  else if(p.dayAbs) bowl=`<div class="n">欠席の扱いになっています。<br>ボウリングに参加される方は、<b>受付の幹事にお声がけください。</b></div>`;
+  else bowl=`<div class="n">ボウリングは参加なし（懇親会だけ）</div>`;
+  let party;
+  if(p.party && p.table) party=`<div class="v">${esc(p.table)}<small>卓</small></div>`;
+  else if(p.party) party=`<div class="n">卓は会場でご案内します</div>`;
+  else party=`<div class="n">懇親会は欠席のご予定です</div>`;
+  const changed = bowling && last && last!==lane;
+  if(bowling && !last) localStorage.setItem(K_LANE, lane);
+  if(changed && !VIEW.buzzed){ VIEW.buzzed=lane; try{ navigator.vibrate && navigator.vibrate([300,150,300]); }catch(e){} }
+  app.innerHTML=`
+    <div class="ok">${c? '✓ 受付が済みました' : '受付が取り消されています'}</div>
+    <p class="who">${esc(p.name)} さん<small>${esc(p.dept||'')}</small></p>
+    ${changed? `<div class="changed">レーンが変わりました<div class="v">${esc(last)} → ${esc(lane)}レーン</div><button data-seen>わかりました</button></div>`:''}
+    <div class="big bowl"><div class="k">ボウリング</div>${bowl}</div>
+    <div class="big party"><div class="k">懇親会</div>${party}</div>
+    ${c? '' : `<div style="margin-top:14px"><button class="btn" data-recheck>もう一度受付する</button></div>`}
+    <p class="note">欠席の人が出たときは、レーンが変わることがあります。<br>この画面を開いておくと、変わったときに表示が変わります。</p>
+    <button class="btn sub" data-reload>最新の表示に更新</button>
+    <div class="upd" id="upd"></div>
+    <div style="text-align:center;margin-top:16px"><button class="btn lite" data-undo>人を間違えて受付したとき</button></div>`;
+  stampUpd();
+}
+function stampUpd(){ const u=$('#upd'); if(u){ const d=new Date(); u.textContent=`${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')} に確認`; } }
+
+async function checkin(id){
+  const p=PL[id]; if(!p) return;
+  const already=!!CK[id];
+  const ok = already
+    ? await ask(`${p.name} さんは、すでに受付が済んでいます。\nご本人ですか？`, 'はい、番号を表示する')
+    : await ask(`${p.name} さん\n（${p.dept||''}）\n\nで受付します。よろしいですか？`, '受付する');
+  if(!ok) return;
+  try{
+    if(!already){ const v={t:Date.now(), by:'self'}; await api('PUT', `checkin/${id}`, v); CK[id]=v; localStorage.setItem(K_MINE, id); }
+  }catch(e){ await ask('通信できませんでした。電波の良い場所で、もう一度お試しください。','OK',''); return; }
+  ME=id; localStorage.setItem(K_ME,id); localStorage.removeItem(K_LANE); VIEW={s:'dept'};
+  render(); startPoll(); window.scrollTo(0,0);
+}
+
+$('#app').addEventListener('click', async e=>{
+  const t=e.target.closest('button'); if(!t) return;
+  if(t.dataset.dept!=null){ VIEW={s:'names', dept:t.dataset.dept}; render(); window.scrollTo(0,0); return; }
+  if(t.dataset.back!=null){ VIEW={s:'dept'}; render(); return; }
+  if(t.dataset.id){ await checkin(t.dataset.id); return; }
+  if(t.dataset.seen!=null){ localStorage.setItem(K_LANE, String(PL[ME]?.lane||'')); VIEW.buzzed=''; render(); return; }
+  if(t.dataset.reload!=null){ await refreshMe(true); return; }
+  if(t.dataset.recheck!=null){ await checkin(ME); return; }
+  if(t.dataset.undo!=null){
+    const p=PL[ME];
+    if(!await ask(`${p?.name||''} さんの受付を取り消して、選び直しますか？`, '取り消して選び直す')) return;
+    try{ if(localStorage.getItem(K_MINE)===ME) await api('DELETE', `checkin/${ME}`); }catch(e){ await ask('通信できませんでした。もう一度お試しください。','OK',''); return; }
+    delete CK[ME]; ME=''; localStorage.removeItem(K_ME); localStorage.removeItem(K_LANE); localStorage.removeItem(K_MINE); stopPoll();
+    await loadAll(); return;
+  }
+});
+
+// 受付後は自分の分だけ15秒ごとに読み直す（参加者のスマホは常時接続しない）
+async function refreshMe(manual){
+  if(!ME) return;
+  try{
+    const [p,c]=await Promise.all([api('GET',`players/${ME}`), api('GET',`checkin/${ME}`)]);
+    if(!p){ ME=''; localStorage.removeItem(K_ME); await loadAll(); return; }
+    PL[ME]=p; if(c) CK[ME]=c; else delete CK[ME];
+    if(!$('#dlg').classList.contains('on')) render();
+  }catch(e){ if(manual) await ask('通信できませんでした。','OK',''); }
+}
+function startPoll(){ stopPoll(); pollT=setInterval(()=>{ if(!document.hidden) refreshMe(); }, 15000); }
+function stopPoll(){ if(pollT) clearInterval(pollT); pollT=null; }
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden && ME) refreshMe(); });
+
+async function loadAll(){
+  try{
+    const [m,p,c]=await Promise.all([api('GET','meta'), api('GET','players'), api('GET','checkin')]);
+    if(!m && !p){ $('#app').innerHTML='<div class="msg err">大会が見つかりません。<br>QRコードを読み取り直すか、幹事にお声がけください。</div>'; $('#evName').textContent='受付'; return; }
+    META=m||{}; PL=p||{}; CK=c||{};
+    if(ME && !PL[ME]){ ME=''; localStorage.removeItem(K_ME); }
+    render(); if(ME) startPoll();
+  }catch(e){
+    $('#app').innerHTML='<div class="msg err">読み込めませんでした。<br>電波の良い場所で、ページを読み込み直してください。</div><div style="margin-top:12px"><button class="btn" onclick="location.reload()">読み込み直す</button></div>';
+  }
+}
+if(!DB || !EV){
+  $('#evName').textContent='受付';
+  $('#app').innerHTML='<div class="msg err">受付の情報がありません。<br>会場のQRコードを読み取ってください。</div>';
+} else loadAll();
+</script>
+</body>
+</html>
