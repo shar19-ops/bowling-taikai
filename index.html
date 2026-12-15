@@ -260,7 +260,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
   <header>
     <div class="logo">🎳</div>
     <div>
-      <h1>ボウリング大会 集計表 <span class="app-version">v2026.12.15.3</span></h1>
+      <h1>ボウリング大会 集計表 <span class="app-version">v2026.12.15.4</span></h1>
       <div class="ev" id="evTitle">大会が選ばれていません</div>
     </div>
     <div class="sync" id="sync">この端末のみ</div>
@@ -1791,7 +1791,8 @@ function loadQR(){
   if(window.qrcode) return Promise.resolve();
   return QRP ||= new Promise((res,rej)=>{ const s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js'; s.onload=res; s.onerror=()=>{ QRP=null; rej(new Error('QRコードの部品を取得できませんでした（ネット接続を確認）')); }; document.head.appendChild(s); });
 }
-function qrSvg(text){ const q=qrcode(0,'M'); q.addData(text); q.make(); return q.createSvgTag({cellSize:4, margin:4, scalable:true}); }
+// margin は「点（px）」で指定する部品なので、規格どおりの余白4マス＝cellSize×4
+function qrSvg(text){ const q=qrcode(0,'M'); q.addData(text); q.make(); return q.createSvgTag({cellSize:4, margin:16, scalable:true}); }
 // QRのマス目を粗くするため、db は https:// のまま入れる（クエリでは : と / はそのまま使える）
 function recepUrl(){ if(!DB||!EV) return ''; const u=new URL('uketsuke.html', location.href); return `${u.origin}${u.pathname}?ev=${encodeURIComponent(EV)}&db=${encodeURI(DB)}`; }
 const isIn = id => !!S.checkin?.[id];
