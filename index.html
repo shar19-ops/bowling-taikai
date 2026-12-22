@@ -99,6 +99,37 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .scard .g input.saving{border-color:var(--acc)}
 .scard .tot{margin-left:auto;text-align:right;font-size:12px;color:var(--sub)}
 .scard .tot b{display:block;font-size:22px;color:var(--ink)}
+/* 一覧（速い入力） */
+.smode{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;align-items:center}
+.stw{overflow-x:auto}
+.stbl{width:100%;border-collapse:collapse;background:#fff}
+.stbl th{font-size:12px;color:var(--sub);font-weight:600;padding:4px;border-bottom:1.5px solid var(--line);text-align:center;white-space:nowrap}
+.stbl td{padding:3px 4px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:middle}
+.stbl tr.lf td{border-top:2px solid var(--pri)}
+.stbl td.ln{font-weight:800;color:var(--pri);text-align:center;width:40px;font-size:16px}
+.stbl td.nm{font-weight:700;max-width:11em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stbl td.nm small{display:block;font-weight:400;font-size:11px;color:var(--sub);overflow:hidden;text-overflow:ellipsis}
+.stbl td.c{text-align:center;white-space:nowrap}
+.stbl input{width:62px;font-size:19px;font-weight:800;text-align:center;padding:4px 2px}
+.stbl input{-moz-appearance:textfield;appearance:textfield}
+.stbl input::-webkit-inner-spin-button,.stbl input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.stbl input.chk{width:70px;font-weight:600;background:#fbfbfd}
+.stbl input.bad{border-color:var(--ng);background:#fff0f0}
+.stbl input.saving{border-color:var(--acc)}
+.stbl input.ok{border-color:var(--ok);background:#effbf3}
+.stbl td.tt{text-align:right;white-space:nowrap;font-size:12px;color:var(--sub)}
+.stbl td.tt b{font-size:17px;color:var(--ink)}
+.stbl tr.done td{background:#f6fffa}
+.stbl tr.cur td{background:#fff8e6}
+@media (max-width:520px){
+  .stbl td,.stbl th{padding:3px 2px}
+  .stbl td.ln{width:28px;font-size:14px}
+  .stbl td.nm{max-width:5.5em;font-size:13px}
+  .stbl input{width:46px;font-size:17px;padding:4px 0}
+  .stbl input.chk{width:50px}
+  .stbl td.tt div{display:none}
+  .stbl td.tt b{font-size:15px}
+}
 .repmark{display:inline-block;font-size:11px;background:#e3ecff;color:var(--pri);border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:middle}
 /* 成績 */
 .rk{font-weight:800;text-align:center;width:48px}
@@ -268,7 +299,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
   <header>
     <img class="logo" src="icons/icon-192.png" alt="">
     <div>
-      <h1>ボウリング大会 集計表 <span class="app-version">v2026.12.15.8</span></h1>
+      <h1>ボウリング大会 集計表 <span class="app-version">v2026.12.22.1</span></h1>
       <div class="ev" id="evTitle">大会が選ばれていません</div>
     </div>
     <a class="help" href="manual.pdf" target="_blank" rel="noopener">📖 マニュアル</a>
@@ -559,7 +590,15 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
       <label class="f">名前で探す<input type="search" id="sFind" style="width:160px"></label>
       <label class="c"><input type="checkbox" id="sTodo"> 未入力の人だけ</label>
     </div>
-    <div class="note" style="margin-bottom:8px">各ゲームの点数（0〜300）を入力します。Enter で次の欄へ。入力欄から離れると自動で保存されます。</div>
+    <div class="smode">
+      <label class="chip" id="smList"><input type="radio" name="smode" value="list"> 一覧（速い入力）</label>
+      <label class="chip" id="smCard"><input type="radio" name="smode" value="card"> カード</label>
+      <span id="smOpts" class="row" style="gap:10px">
+        <label class="c"><input type="checkbox" id="sChk"> 紙の合計で検算</label>
+        <label class="c"><input type="checkbox" id="sAuto"> 3桁で自動で次へ</label>
+      </span>
+    </div>
+    <div class="note" style="margin-bottom:8px" id="sHelp"></div>
     <div id="scoreArea"></div>
   </div>
 </section>
@@ -988,9 +1027,27 @@ function renderScore(force){
     ps=ps.filter(p=>{ for(let i=1;i<=g;i++) if(scoreOf(p.id,i)==null) return true; return keep.has(p.id); });
   }
   ps.sort((a,b)=>(laneNum(a)??1e9)-(laneNum(b)??1e9) || (+a.no||0)-(+b.no||0));
-  const sig = g+'|'+ps.map(p=>p.id+':'+p.lane+':'+p.name+':'+(p.rep?1:0)+':'+p.team).join(',');
+  const mode=SMODE(), chk=mode==='list' && $('#sChk').checked;
+  $$('#tab-score input[name=smode]').forEach(r=>{ r.checked=r.value===mode; r.parentElement.classList.toggle('on', r.checked); });
+  $('#smOpts').style.display = mode==='list'? '' : 'none';
+  $('#sHelp').textContent = mode==='list'
+    ? `紙を上から順に、${Array.from({length:g},(_,i)=>(i+1)+'G').join(' → ')}${chk?' → 紙の合計（スクラッチ）':''} と打ち、Enter で次の欄・次の人へ進みます。${chk?'合計が合わないと赤くなります。':''}入力欄から離れると自動で保存されます。`
+    : '各ゲームの点数（0〜300）を入力します。Enter で次の欄へ。入力欄から離れると自動で保存されます。';
+  const sig = mode+(chk?'c':'')+g+'|'+ps.map(p=>p.id+':'+p.lane+':'+p.name+':'+(p.rep?1:0)+':'+p.team).join(',');
   if(force || area.dataset.sig!==sig){
     if(!force && area.contains(act)) { /* 入力中は並びを変えない */ }
+    else if(mode==='list'){
+      area.dataset.sig=sig; area.dataset.todoKeep=ps.map(p=>p.id).join(',');
+      let prev=null;
+      area.innerHTML = ps.length? `<div class="stw"><table class="stbl"><thead><tr><th>レーン</th><th style="text-align:left">名前</th>${Array.from({length:g},(_,i)=>`<th>${i+1}G</th>`).join('')}${chk?'<th>紙の合計<br>（検算）</th>':''}<th>合計<br>（ハンデ込）</th></tr></thead><tbody>${ps.map(p=>{
+        const l=laneNum(p)==null?'—':String(laneNum(p)), first=l!==prev; prev=l;
+        return `<tr data-id="${p.id}"${first?' class="lf"':''}><td class="ln">${first?esc(l):''}</td>
+          <td class="nm">${esc(p.name||'(名前なし)')}<small>${esc(p.dept||'')}${p.rep&&S.teams[p.team]?'・団体代表':''}</small></td>
+          ${Array.from({length:g},(_,i)=>`<td class="c"><input type="number" inputmode="numeric" min="0" max="300" data-g="${i+1}" enterkeyhint="next" aria-label="${esc(p.name)} ${i+1}G"></td>`).join('')}
+          ${chk?`<td class="c"><input class="chk" type="number" inputmode="numeric" min="0" data-chk="1" enterkeyhint="next" aria-label="${esc(p.name)} 紙の合計"></td>`:''}
+          <td class="tt"><b data-tot></b><div data-meta></div></td></tr>`; }).join('')}</tbody></table></div>` : '<p class="note">該当する人がいません。</p>';
+      if(VIEW_ONLY) area.querySelectorAll('input').forEach(i=>i.disabled=true);
+    }
     else {
       area.dataset.sig=sig; area.dataset.todoKeep=ps.map(p=>p.id).join(',');
       const groups=new Map(); ps.forEach(p=>{ const k=laneNum(p)==null?'未設定':String(laneNum(p)); if(!groups.has(k)) groups.set(k,[]); groups.get(k).push(p); });
@@ -1004,7 +1061,7 @@ function renderScore(force){
       if(VIEW_ONLY) area.querySelectorAll('input').forEach(i=>i.disabled=true);
     }
   }
-  area.querySelectorAll('.scard').forEach(c=>{
+  area.querySelectorAll('[data-id]').forEach(c=>{
     const p=S.players[c.dataset.id]; if(!p) return;
     let scr=0,n=0;
     c.querySelectorAll('input[data-g]').forEach(inp=>{
@@ -1012,11 +1069,24 @@ function renderScore(force){
       if(inp!==act && !inp.classList.contains('saving') && !inp.classList.contains('bad')) inp.value = v??'';
       if(v!=null){ scr+=v; n++; }
     });
-    const hc=effHc(p);
-    c.querySelector('[data-meta]').textContent = `${p.dept||''}　ハンデ ${hc}/G`;
+    const hc=effHc(p), list=c.tagName==='TR';
+    c.querySelector('[data-meta]').textContent = list? `ハンデ ${hc}/G` : `${p.dept||''}　ハンデ ${hc}/G`;
     c.querySelector('[data-tot]').textContent = n? (scr+hc*n) : '—';
     c.classList.toggle('done', n===g);
+    const ci=c.querySelector('input[data-chk]'); if(ci) checkRow(c, ci!==act);
   });
+}
+// 一覧（速い入力）の設定は端末ごとに覚える
+const SMODE = () => localStorage.getItem('bowling_smode')||'list';
+const CHK = {};   // 紙の合計（検算用。保存はしない）
+// 紙の合計と、入力したゲームの合計（スクラッチ）を比べる
+function checkRow(tr, fill){
+  const ci=tr.querySelector('input[data-chk]'), id=tr.dataset.id, g=G();
+  if(fill) ci.value = CHK[id]??'';
+  const raw=half(ci.value).trim(); ci.classList.remove('ok','bad');
+  if(raw==='') return null;
+  let s=0; for(let i=1;i<=g;i++){ const v=scoreOf(id,i); if(v==null) return null; s+=v; }
+  const ok = Number(raw)===s; ci.classList.add(ok?'ok':'bad'); return ok? true : s;
 }
 
 /* --- 成績 --- */
@@ -1778,9 +1848,41 @@ $('#teamArea').addEventListener('click', async e=>{
 
 /* --- スコアの操作 --- */
 ['#sFrom','#sTo','#sDept','#sFind','#sTodo'].forEach(s=>$(s).addEventListener('input',()=>{ localStorage.setItem('bowling_lanes', $('#sFrom').value+'-'+$('#sTo').value); renderScore(true); }));
+$$('#tab-score input[name=smode]').forEach(r=>r.addEventListener('change',()=>{ localStorage.setItem('bowling_smode', r.value); renderScore(true); }));
+[['#sChk','bowling_schk'],['#sAuto','bowling_sauto']].forEach(([s,k])=>{
+  $(s).checked = localStorage.getItem(k)!=='0';
+  $(s).addEventListener('change',()=>{ localStorage.setItem(k, $(s).checked?'1':'0'); renderScore(true); });
+});
+// 紙の合計（検算）を入れたとき
+$('#scoreArea').addEventListener('change', e=>{
+  const inp=e.target; if(!inp.dataset.chk) return;
+  const tr=inp.closest('[data-id]'), raw=half(inp.value).trim();
+  if(raw==='') delete CHK[tr.dataset.id]; else CHK[tr.dataset.id]=raw;
+  const r=checkRow(tr,false);
+  if(typeof r==='number' && !chkByEnter) toast(`合計が合いません（入力した点数の合計は ${r}）。紙と見比べてください`);
+});
+$('#scoreArea').addEventListener('focusin', e=>{
+  $$('#scoreArea tr.cur').forEach(t=>t.classList.remove('cur'));
+  const tr=e.target.closest('tr[data-id]'); if(!tr) return;
+  tr.classList.add('cur');
+  // 打てばそのまま書き換わるように全選択（クリックで選択が外れるので、まだ打っていなければ選び直す）
+  const t=e.target; if(t.tagName!=='INPUT') return;
+  const v0=t.value; t.select(); setTimeout(()=>{ if(document.activeElement===t && t.value===v0) t.select(); },0);
+});
+// 3桁打ったら次の欄へ（300点以下のときだけ）
+$('#scoreArea').addEventListener('input', e=>{
+  const inp=e.target; if(!inp.dataset.g || SMODE()!=='list' || !$('#sAuto').checked) return;
+  const raw=half(inp.value).trim();
+  if(/^\d{3}$/.test(raw) && +raw<=300) scoreNext(inp);
+});
+function scoreNext(inp){
+  const all=$$('#scoreArea input[data-g],#scoreArea input[data-chk]'); const i=all.indexOf(inp);
+  inp.blur(); // ここで保存される
+  if(all[i+1]){ all[i+1].focus(); all[i+1].select(); }
+}
 $('#scoreArea').addEventListener('change', async e=>{
   const inp=e.target; if(!inp.dataset.g) return;
-  const id=inp.closest('.scard').dataset.id, g=inp.dataset.g, raw=half(inp.value).trim();
+  const id=inp.closest('[data-id]').dataset.id, g=inp.dataset.g, raw=half(inp.value).trim();
   const v = raw===''? null : Number(raw);
   if(v!==null && !(Number.isInteger(v) && v>=0 && v<=300)){ inp.classList.add('bad'); toast('0〜300の整数で入力してください'); return; }
   inp.classList.remove('bad'); inp.classList.add('saving');
@@ -1788,11 +1890,19 @@ $('#scoreArea').addEventListener('change', async e=>{
   try{ await put(`${EP()}/scores/${id}/g${g}`, v); } finally { inp.classList.remove('saving'); }
   renderScore();
 });
+let chkWarned=null, chkByEnter=false;
 $('#scoreArea').addEventListener('keydown', e=>{
-  if(e.key!=='Enter' || !e.target.dataset.g) return;
-  e.preventDefault(); const all=$$('#scoreArea input[data-g]'); const i=all.indexOf(e.target);
-  e.target.blur(); // ここで保存される
-  if(all[i+1]){ all[i+1].focus(); all[i+1].select(); }
+  const t=e.target; if(e.key!=='Enter' || !(t.dataset.g||t.dataset.chk)) return;
+  e.preventDefault();
+  if(t.dataset.chk){
+    // 合計が合わないときは1回止まる（もう一度 Enter で次の人へ）
+    const tr=t.closest('[data-id]'), raw=half(t.value).trim();
+    if(raw==='') delete CHK[tr.dataset.id]; else CHK[tr.dataset.id]=raw;
+    const r=checkRow(tr,false), key=tr.dataset.id+':'+raw;
+    if(typeof r==='number' && chkWarned!==key){ chkWarned=key; toast(`合計が合いません（入力した点数の合計は ${r}）。紙と見比べてください`); t.select(); return; }
+    chkWarned=null; chkByEnter=true;
+  }
+  try{ scoreNext(t); } finally { chkByEnter=false; }
 });
 
 /* ================= 当日受付 ================= */
