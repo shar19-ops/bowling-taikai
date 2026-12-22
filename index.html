@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -299,7 +299,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
   <header>
     <img class="logo" src="icons/icon-192.png" alt="">
     <div>
-      <h1>ボウリング大会 集計表 <span class="app-version">v2026.12.22.1</span></h1>
+      <h1>ボウリング大会 集計表 <span class="app-version">v2026.12.22.2</span></h1>
       <div class="ev" id="evTitle">大会が選ばれていません</div>
     </div>
     <a class="help" href="manual.pdf" target="_blank" rel="noopener">📖 マニュアル</a>
@@ -599,6 +599,11 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
       </span>
     </div>
     <div class="note" style="margin-bottom:8px" id="sHelp"></div>
+    <div class="row" style="margin-bottom:10px;gap:8px">
+      <button class="btn sub" id="sXlsBtn">📄 ボウリング場の成績表（Excel）を読み込む</button>
+      <input type="file" id="sXlsFile" accept=".xlsx,.xls,.csv" style="display:none">
+      <span class="note">データでもらえたときに。レーンと名前で照合して点数を入れます。</span>
+    </div>
     <div id="scoreArea"></div>
   </div>
 </section>
@@ -1890,6 +1895,105 @@ $('#scoreArea').addEventListener('change', async e=>{
   try{ await put(`${EP()}/scores/${id}/g${g}`, v); } finally { inp.classList.remove('saving'); }
   renderScore();
 });
+/* --- ボウリング場の成績表（Excel/CSV）を読み込む --- */
+// 名前の照合用：空白・中黒を除き、全角/半角をそろえる。fold=true で異体字もそろえる
+const VARIANT={'髙':'高','﨑':'崎','嵜':'崎','邉':'辺','邊':'辺','齋':'斎','齊':'斉','濵':'浜','濱':'浜','澤':'沢','櫻':'桜','國':'国','廣':'広','德':'徳','眞':'真','惠':'恵','實':'実','冨':'富','藪':'薮','籠':'篭','瀨':'瀬','槇':'槙','曻':'昇','禮':'礼','嶋':'島','嶌':'島','峯':'峰','龍':'竜','條':'条','壽':'寿','彌':'弥','靜':'静','淺':'浅','驒':'騨'};
+const nameKey=(s,fold)=>{ let k=String(s??'').normalize('NFKC').replace(/[\s\u3000・･.,]/g,''); return fold? k.replace(/./gu,c=>VARIANT[c]||c) : k; };
+async function readSheetFile(f){
+  const buf=await f.arrayBuffer();
+  if(/\.csv$/i.test(f.name)){
+    // CSV は UTF-8 か Shift_JIS
+    let txt; try{ txt=new TextDecoder('utf-8',{fatal:true}).decode(buf); }catch{ txt=new TextDecoder('shift_jis').decode(buf); }
+    return XLSX.read(txt.replace(/^\uFEFF/,''),{type:'string'});
+  }
+  return XLSX.read(buf,{type:'array'});
+}
+// シートから成績の行を取り出す（見出しの行を探す）
+function parseScoreSheet(rows, g){
+  const H=c=>half(String(c??'')).normalize('NFKC').replace(/\s/g,'').toUpperCase();
+  for(let r=0;r<Math.min(rows.length,30);r++){
+    const hs=rows[r].map(H);
+    const nm=hs.findIndex(h=>/^(選手名|氏名|名前|プレーヤー名?)$/.test(h));
+    const gc=[]; for(let i=1;i<=4;i++) gc[i]=hs.indexOf(i+'G');
+    if(nm<0 || gc[1]<0) continue;
+    const lane=hs.findIndex(h=>/^レーン/.test(h)), scr=hs.findIndex(h=>/^スクラッチ(トータル|合計)?$/.test(h));
+    const out=[];
+    for(let i=r+1;i<rows.length;i++){
+      const row=rows[i], name=String(row[nm]??'').trim(); if(!name) continue;
+      const num=c=>{ const s=half(String(row[c]??'')).trim(); return s===''? null : Number(s); };
+      const gs=[]; for(let k=1;k<=g;k++) gs[k]= gc[k]>=0? num(gc[k]) : undefined;
+      out.push({row:i+1, name, lane: lane>=0? String(half(String(row[lane]??'')).replace(/[^\d]/g,'')).replace(/^0+(?=\d)/,'') : '', gs, scr: scr>=0? num(scr) : null,
+        extra: gc.slice(g+1).some(c=>c>=0 && num(c)) });
+    }
+    return {rows:out, missing:[...Array(g).keys()].map(k=>k+1).filter(k=>gc[k]<0), hasScr:scr>=0, hasLane:lane>=0};
+  }
+  return null;
+}
+$('#sXlsBtn').onclick=()=>{ if(VIEW_ONLY){ toast('閲覧用のため読み込めません'); return; } $('#sXlsFile').click(); };
+$('#sXlsFile').onchange=async e=>{
+  const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  try{ await loadXLSX(); }catch(err){ ask(err.message,{alert:true}); return; }
+  const g=G(); let wb; try{ wb=await readSheetFile(f); }catch(err){ ask('ファイルを読めませんでした：'+err.message,{alert:true}); return; }
+  let found=null; const src=[];
+  for(const sn of wb.SheetNames){
+    const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:'',raw:true,blankrows:true});
+    const p=parseScoreSheet(rows,g); if(!p) continue;
+    found ||= p; p.rows.forEach(x=>{ x.sheet=sn; src.push(x); });
+  }
+  if(!found){ ask('成績表の見出し（「選手名」と「1G」の列）が見つかりませんでした。\nボウリング場の「個人順位」などの表を選んでください。',{alert:true}); return; }
+  const act=plist().filter(p=>!p.absent);
+  const byKey=(fold)=>{ const m=new Map(); act.forEach(p=>{ const k=nameKey(p.name,fold); (m.get(k)||m.set(k,[]).get(k)).push(p); }); return m; };
+  const K0=byKey(false), K1=byKey(true);
+  const pick=x=>{
+    for(const fold of [false,true]){
+      const c=(fold?K1:K0).get(nameKey(x.name,fold))||[];
+      if(x.lane){ const l=c.filter(p=>String(laneNum(p)??'')===x.lane); if(l.length===1) return {p:l[0], how: fold?'異体字':''}; }
+      if(c.length===1) return {p:c[0], how: (fold?'異体字・':'')+(x.lane&&laneNum(c[0])!=null&&String(laneNum(c[0]))!==x.lane?`レーン違い（表 ${x.lane}／アプリ ${laneNum(c[0])}）`:'')};
+      if(c.length>1) return {dup:c.length};
+    }
+    return null;
+  };
+  const skip=[], bad=[], miss=[], dupName=[], notes=[], hit=new Map();
+  for(const x of src){
+    if(/^予備/.test(nameKey(x.name))){ skip.push(x); continue; }
+    const vals=x.gs.slice(1).filter(v=>v!==undefined);
+    if(vals.every(v=>v==null||v===0)){ skip.push(x); continue; }     // 投げていない（欠席）
+    if(vals.some(v=>v!=null && !(Number.isInteger(v)&&v>=0&&v<=300))){ bad.push(`${x.row}行目 ${x.name}：点数が0〜300の整数ではありません`); continue; }
+    const sum=vals.reduce((a,v)=>a+(v||0),0);
+    if(x.scr!=null && !found.missing.length && !x.extra && x.scr!==sum){ bad.push(`${x.row}行目 ${x.name}：ゲームの合計 ${sum} とスクラッチ ${x.scr} が合いません`); continue; }
+    const m=pick(x);
+    if(!m){
+      // 1文字だけ違う人を「もしかして」で出す（自動では入れない）
+      const k=[...nameKey(x.name,true)];
+      const near=act.filter(p=>{ const q=[...nameKey(p.name,true)]; return q.length===k.length && q.filter((c,i)=>c!==k[i]).length===1; });
+      miss.push(`${x.lane?x.lane+'レーン ':''}${x.name}${near.length&&near.length<=3?`（もしかして：${near.map(p=>`${p.dept||''} ${p.name}`).join('、')}）`:''}`); continue;
+    }
+    if(m.dup){ dupName.push(`${x.name}（同じ名前が${m.dup}人）`); continue; }
+    if(hit.has(m.p.id)){ const o=hit.get(m.p.id); if(o.x.gs.join()!==x.gs.join()){ o.conf=true; bad.push(`${x.name}：表に2回出てきて点数が違います`); } continue; }
+    hit.set(m.p.id,{x,p:m.p}); if(m.how) notes.push(`${x.name} → ${m.p.dept||''} ${m.p.name}（${m.how.replace(/・$/,'')}）`);
+  }
+  const up={}; let add=0, chg=0, same=0;
+  for(const [id,{x,conf}] of hit){
+    if(conf) continue; let c=false, a=false;
+    for(let k=1;k<=g;k++){ const v=x.gs[k]; if(v===undefined||v==null) continue; const o=scoreOf(id,k); if(o===v) continue; up[`scores/${id}/g${k}`]=v; o==null? (a=true) : (c=true); }
+    c? chg++ : a? add++ : same++;
+  }
+  const got=new Set([...hit].filter(([,h])=>!h.conf).map(([id])=>id));
+  const none=act.filter(p=>!got.has(p.id)).sort((a,b)=>(laneNum(a)??1e9)-(laneNum(b)??1e9));
+  const list=(t,a,n=15)=>a.length? `\n\n■ ${t}（${a.length}）\n`+a.slice(0,n).join('\n')+(a.length>n?`\n…ほか ${a.length-n}件`:'') : '';
+  let msg=`「${f.name}」を読みました（${src.length}行）。\n\n新しく入れる ${add}人／点数を書き換える ${chg}人／同じ点数 ${same}人`;
+  if(skip.length) msg+=`\n予備・点数なしの行 ${skip.length}行は飛ばします`;
+  if(found.missing.length) msg+=`\n※ 表に ${found.missing.map(k=>k+'G').join('・')} の列がありません（その分は入れません）`;
+  if(src.some(x=>x.extra)) msg+=`\n※ 表には ${g+1}G 以降もありますが、大会設定が ${g}ゲームのため読みません`;
+  if(!found.hasScr) msg+='\n※ スクラッチの列がないため検算はしていません';
+  msg+=list('取り込まない行（直してから手で入力してください）',bad)+list('アプリの参加者に見つからない人',miss)+list('同じ名前の人がいて決められない人',dupName)+list('照合の補足',notes,10)+list('表に名前がなかった参加者（欠席の確認を）',none.map(p=>`${laneNum(p)??'－'}レーン ${p.name}`),10);
+  if(!Object.keys(up).length){ ask(msg+'\n\n入れる点数はありません。',{alert:true}); return; }
+  if(!await ask(msg+'\n\nこの内容で点数を入れますか？'+(chg?'\n（書き換える人は、今入っている点数が表の点数に変わります）':''),{ok:'点数を入れる'})) return;
+  Object.entries(up).forEach(([k,v])=>setIn(S,k,v));
+  await patch(EP(), up);
+  renderScore(true); toast(`${add+chg}人の点数を入れました`);
+};
+
 let chkWarned=null, chkByEnter=false;
 $('#scoreArea').addEventListener('keydown', e=>{
   const t=e.target; if(e.key!=='Enter' || !(t.dataset.g||t.dataset.chk)) return;
