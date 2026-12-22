@@ -238,9 +238,9 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .pg td.nm{text-align:left;font-weight:800}
 .pg td.dp{text-align:left;font-size:calc(var(--fs) * .78);color:#5b5470}
 .pg td.tt{font-weight:800;font-size:calc(var(--fs) * 1.12);color:var(--c1)}
-.pg .rk{display:inline-block;min-width:8mm;height:6.4mm;line-height:6.4mm;border-radius:99px;font-weight:800;font-size:calc(var(--fs) * .95)}
+.pg .rk{display:inline-block;width:auto;padding:0 1mm;box-sizing:border-box;min-width:8mm;height:6.4mm;line-height:6.4mm;border-radius:99px;font-weight:800;font-size:.95em}
 .pg .rk.g1{background:#ffcc00;color:#5a3b00}.pg .rk.g2{background:#c9d1dc;color:#2b3340}.pg .rk.g3{background:#e8a36a;color:#4a2508}
-.pg .tg{display:inline-block;font-size:7.5pt;font-weight:800;color:#fff;background:var(--c2);border-radius:99px;padding:0 2mm;margin-left:1.5mm;vertical-align:middle}
+.pg .tg{display:inline-block;font-size:.62em;font-weight:800;color:#fff;background:var(--c2);border-radius:99px;padding:0 1.5mm;margin-left:1mm;vertical-align:middle}
 .pg.D{--c1:#ff9f1a;--c2:#ff4d3d;--c3:#ffe066;--row:#fff6e0}
 .pg .tlist{display:flex;flex-direction:column;gap:var(--gap);margin-top:5mm;flex:1;min-height:0}
 .pg .tc{display:grid;grid-template-columns:20mm 1fr 150mm 30mm;align-items:center;gap:3mm;height:var(--th);padding:0 4mm;border-radius:5mm;background:var(--row);border:.6mm solid transparent}
@@ -299,7 +299,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
   <header>
     <img class="logo" src="icons/icon-192.png" alt="">
     <div>
-      <h1>ボウリング大会 集計表 <span class="app-version">v2026.12.22.2</span></h1>
+      <h1>ボウリング大会 集計表 <span class="app-version">v2026.12.22.3</span></h1>
       <div class="ev" id="evTitle">大会が選ばれていません</div>
     </div>
     <a class="help" href="manual.pdf" target="_blank" rel="noopener">📖 マニュアル</a>
@@ -1191,8 +1191,9 @@ function buildPoster(kind){
   const per=Math.max(1, Math.ceil(list.length/pages/2));          // 1列の行数（ページ間で均等に）
   const rh=Math.min(11, 333/per - 0.9);                             // 行の高さ(mm)
   const fs=Math.max(2.6, Math.min(4.6, rh*0.5));                    // 文字の大きさ(mm)
-  const wG=8, wHc=8, wTot=12, wRk=10, rest=100-wRk-wTot-wHc-wG*g;
-  const widths=[wRk, rest*0.58, rest*0.42, ...Array(g).fill(wG), wHc, wTot];
+  // 点数（3桁）が切れないように、ゲームの列を広めに取る
+  const wG=g>=3? 9.5 : 11, wHc=9, wTot=13, wRk=9, rest=100-wRk-wTot-wHc-wG*g;
+  const widths=[wRk, rest*0.55, rest*0.45, ...Array(g).fill(wG), wHc, wTot];
   const cg='<colgroup>'+widths.map(w=>`<col style="width:${w.toFixed(1)}%">`).join('')+'</colgroup>';
   const th=`<tr><th>順位</th><th>氏名</th><th>部署</th>${Array.from({length:g},(_,i)=>`<th>${i+1}G</th>`).join('')}<th>HC</th><th>合計</th></tr>`;
   const row=({r,rank})=>`<tr><td><span class="rk ${rank<=3?'g'+rank:''}">${rank}</span></td><td class="nm">${esc(r.name)}${tag[r.id]?`<span class="tg">${esc(tag[r.id])}</span>`:''}</td><td class="dp">${esc(r.dept||'')}</td>${r.gs.map(s=>`<td>${s??''}</td>`).join('')}<td>${r.hc*r.entered||''}</td><td class="tt">${r.total}</td></tr>`;
@@ -1216,6 +1217,25 @@ function buildPoster(kind){
   }
   return {html, pages, n:list.length, title};
 }
+// 欄に入りきらない文字は「…」で切らずに、入るまで小さくする
+function fitPosterText(root){
+  root.querySelectorAll('td, .rp b, .rp span').forEach(el=>{
+    const over=()=>el.scrollWidth>el.clientWidth+0.5;
+    if(el.classList.contains('dp') && over()){
+      // 長い部署名：少し小さくしても入らなければ2行に折り返す（行の高さは変えない）
+      const h=el.getBoundingClientRect().height / (parseFloat(getComputedStyle(root).zoom)||1);
+      for(let i=0; i<3 && over(); i++) el.style.fontSize=(parseFloat(getComputedStyle(el).fontSize)*0.92)+'px';
+      if(over()){
+        const fs=Math.min(parseFloat(getComputedStyle(el).fontSize), (h-2)/2.2);
+        Object.assign(el.style,{whiteSpace:'normal',lineHeight:'1.1',wordBreak:'break-all',fontSize:fs+'px'});
+      }
+      return;
+    }
+    for(let i=0; i<10 && over(); i++){
+      el.style.fontSize=(parseFloat(getComputedStyle(el).fontSize)*0.92)+'px';
+    }
+  });
+}
 function fitPoster(){ if($('#posterView').classList.contains('on')) $('#posterPages').style.zoom = Math.min(1, (window.innerWidth-24)/1123); }
 function openPoster(kind){
   POSTER=kind;
@@ -1223,7 +1243,8 @@ function openPoster(kind){
   if(!P.n){ ask(kind==='D'? '代表選手のいるチームがありません。「③ 団体戦」を確認してください。' : '全ゲームの入力が済んだ人がまだいません。',{alert:true}); return; }
   $('#posterPages').innerHTML=P.html;
   $('#posterTitle').textContent=`掲示用　${P.title}（A3 ${P.pages}枚・${P.n}${P.unit||'人'}）`;
-  $('#posterView').classList.add('on'); fitPoster(); $('#posterView').scrollTop=0;
+  $('#posterPages').style.zoom=1;
+  $('#posterView').classList.add('on'); fitPosterText($('#posterPages')); fitPoster(); $('#posterView').scrollTop=0;
 }
 $$('[data-poster]').forEach(b=>b.onclick=()=>openPoster(b.dataset.poster));
 $('#posterClose').onclick=()=>{ $('#posterView').classList.remove('on'); POSTER=''; };
